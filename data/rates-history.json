@@ -1,7 +1,7 @@
 {
-  "$comment": "Monthly average rates on new housing loans, nominal annual %, Bank of Israel series (SDMX dataflow BIR_MRTG_99). Fetched 2026-09-28; 2026-09 point added 2026-10-19 by reading the same series directly off the monthly report xlsx (table 877-1/877-2 totals) because edge.boi.gov.il's SDMX API returned an error on that date. Only series with a stable public code are included; prime and variable tracks come from the monthly report tables and are not in this file.",
-  "source": "https://www.boi.org.il/roles/statistics/banking/housing_cred/monthly-report-on-housing-loans/",
-  "lastUpdated": "2026-10-19",
+  "$comment": "Monthly average rates on new housing loans, nominal annual %, Bank of Israel series (SDMX dataflow BIR_MRTG_99 / Supervisor of Banks tables n11a.xls & n11b.xls). Fetched 2026-09-28; 2026-09 added 2026-10-19 from dy260930.xlsx; 2026-10 added 2026-12-03 from n11b.xls/n11a.xls (published 11/11/2026). Only series with a stable public code are included; prime and variable tracks come from the monthly report tables and are not in this file.",
+  "source": "https://www.boi.org.il/roles/statistics/banking/housing_cred/xls_report/",
+  "lastUpdated": "2026-12-03",
   "series": {
     "fixedUnlinked": {
       "label": "קבועה לא צמודה",
@@ -63,7 +63,8 @@
         "2026-06": 4.73,
         "2026-07": 4.63,
         "2026-08": 4.62,
-        "2026-09": 4.65
+        "2026-09": 4.65,
+        "2026-10": 4.72
       }
     },
     "fixedLinked": {
@@ -126,7 +127,8 @@
         "2026-06": 3.27,
         "2026-07": 3.22,
         "2026-08": 3.29,
-        "2026-09": 3.33
+        "2026-09": 3.33,
+        "2026-10": 3.36
       }
     }
   }

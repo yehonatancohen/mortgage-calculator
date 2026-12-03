@@ -1,70 +1,70 @@
 {
-  "$comment": "Average rates on new housing loans by track, September 2026 (annual %, reported by BOI as effective on an annual basis). Linked tracks are real rates before CPI. Source: Bank of Israel monthly report on housing loans (report 877), data as of 30/09/2026.",
+  "$comment": "Average rates on new housing loans by track, October 2026 (annual %, reported by BOI as effective on an annual basis). Linked tracks are real rates before CPI. Source: Bank of Israel Supervisor of Banks monthly housing-loan Excel tables (n11a.xls, n11b.xls, n140.xls), published 11/11/2026.",
   "period": {
-    "value": "2026-09",
-    "source": "https://www.boi.org.il/roles/statistics/banking/housing_cred/monthly-report-on-housing-loans/",
-    "lastUpdated": "2026-10-19",
-    "note": "Month the figures describe. BOI publishes about two weeks after month end. File: boi_files/Pikuah/dy260930.xlsx."
+    "value": "2026-10",
+    "source": "https://www.boi.org.il/roles/statistics/banking/housing_cred/xls_report/",
+    "lastUpdated": "2026-12-03",
+    "note": "Month the figures describe (October 2026). Read from Supervisor of Banks monthly Excel tables n11a.xls, n11b.xls, n140.xls (published 11/11/2026; dy261031.xlsx was not yet uploaded on boi.org.il as of 03/12/2026)."
   },
   "tracks": {
     "prime": {
       "label": "מסלול פריים",
-      "value": 4.21,
+      "value": 4.24,
       "unit": "percent",
-      "source": "https://www.boi.org.il/roles/statistics/banking/housing_cred/monthly-report-on-housing-loans/",
-      "lastUpdated": "2026-10-19",
-      "note": "dy260930.xlsx, table 877-2, unlinked variable loans whose rate can change within a month (prime-based): anchor 4.88% − margin 0.67%."
+      "source": "https://www.boi.org.il/roles/statistics/banking/housing_cred/xls_report/",
+      "lastUpdated": "2026-12-03",
+      "note": "n11b.xls (Table XIV-11.2 cols 8–10) + n140.xls (Table XIV-14 cols 7–9), matching table 877-2 row 24 (unlinked variable loans resetting within a month): anchor 4.85% − margin 0.61%. Prime excluding bullet/balloon loans in n11b.xls is 4.18% (anchor 4.85% − margin 0.67%)."
     },
     "fixedUnlinked": {
       "label": "קבועה לא צמודה",
-      "value": 4.65,
+      "value": 4.72,
       "unit": "percent",
-      "source": "https://www.boi.org.il/roles/statistics/banking/housing_cred/monthly-report-on-housing-loans/",
-      "lastUpdated": "2026-10-19",
-      "note": "dy260930.xlsx, table 877-2, unlinked fixed-rate loans, all terms. Same as BOI series BNK_99034_LR_BIR_MRTG_467."
+      "source": "https://www.boi.org.il/roles/statistics/banking/housing_cred/xls_report/",
+      "lastUpdated": "2026-12-03",
+      "note": "n11b.xls, Table XIV-11.2 col 2, unlinked fixed-rate housing loans, all terms. Same series as table 877-2 total and BOI series BNK_99034_LR_BIR_MRTG_467."
     },
     "fixedLinked": {
       "label": "קבועה צמודה",
-      "value": 3.33,
+      "value": 3.36,
       "unit": "percent",
-      "source": "https://www.boi.org.il/roles/statistics/banking/housing_cred/monthly-report-on-housing-loans/",
-      "lastUpdated": "2026-10-19",
-      "note": "dy260930.xlsx, table 877-1, CPI-linked fixed-rate loans, all terms (real rate). Same as BOI series BNK_99034_LR_BIR_MRTG_1492."
+      "source": "https://www.boi.org.il/roles/statistics/banking/housing_cred/xls_report/",
+      "lastUpdated": "2026-12-03",
+      "note": "n11a.xls, Table XIV-11.1 col 2, CPI-linked fixed-rate housing loans, all terms (real rate). Same series as table 877-1 total and BOI series BNK_99034_LR_BIR_MRTG_1492."
     },
     "variableUnlinked5y": {
       "label": "משתנה כל 5 שנים לא צמודה",
-      "value": 4.56,
+      "value": 4.53,
       "unit": "percent",
-      "source": "https://www.boi.org.il/roles/statistics/banking/housing_cred/monthly-report-on-housing-loans/",
-      "lastUpdated": "2026-10-19",
-      "note": "dy260930.xlsx, table 877-2, unlinked variable loans with the next rate change in 2–5 years: anchor 3.56% + margin 1.00%."
+      "source": "https://www.boi.org.il/roles/statistics/banking/housing_cred/xls_report/",
+      "lastUpdated": "2026-12-03",
+      "note": "n11b.xls (Table XIV-11.2 cols 4–6) minus ≤1m prime/bullet row (n11b.xls + n140.xls): unlinked variable housing loans resetting over a month (predominantly 1–5y; dy261031.xlsx 2–5y split not yet uploaded by BOI as of 03/12/2026): anchor 3.49% + margin 1.04%."
     },
     "variableLinked5y": {
       "label": "משתנה כל 5 שנים צמודה",
-      "value": 3.46,
+      "value": 3.35,
       "unit": "percent",
-      "source": "https://www.boi.org.il/roles/statistics/banking/housing_cred/monthly-report-on-housing-loans/",
-      "lastUpdated": "2026-10-19",
-      "note": "dy260930.xlsx, table 877-1, CPI-linked variable loans with the next rate change in 2–5 years: anchor 1.67% + margin 1.79% (real rate)."
+      "source": "https://www.boi.org.il/roles/statistics/banking/housing_cred/xls_report/",
+      "lastUpdated": "2026-12-03",
+      "note": "n11a.xls, Table XIV-11.1 cols 4–6, CPI-linked variable housing loans (predominantly 1–5y; dy261031.xlsx 2–5y split not yet uploaded by BOI as of 03/12/2026): anchor 1.70% + margin 1.65% (real rate)."
     }
   },
   "margins": {
-    "$comment": "Average margins on new unlinked variable-rate housing loans, August 2026 (percentage points). Used to tell whether a borrower's existing prime or variable track has a better margin than the market gives today.",
+    "$comment": "Average margins on new unlinked variable-rate housing loans, October 2026 (percentage points). Used to tell whether a borrower's existing prime or variable track has a better margin than the market gives today.",
     "primeDiscount": {
       "label": "הנחה ממוצעת מהעוגן במסלול פריים",
-      "value": 0.67,
+      "value": 0.61,
       "unit": "percent",
-      "source": "https://www.boi.org.il/roles/statistics/banking/housing_cred/monthly-report-on-housing-loans/",
-      "lastUpdated": "2026-10-19",
-      "note": "dy260930.xlsx, table 877-2, unlinked variable loans whose rate can change within a month: margin −0.67% below the anchor."
+      "source": "https://www.boi.org.il/roles/statistics/banking/housing_cred/xls_report/",
+      "lastUpdated": "2026-12-03",
+      "note": "n11b.xls + n140.xls (matching table 877-2 row 24, unlinked variable ≤1m): margin −0.61% below the anchor (Prime excluding bullet/balloon in n11b.xls is −0.67%)."
     },
     "variableMargin": {
       "label": "מרווח ממוצע מעל העוגן במסלול משתנה כל 5 שנים",
-      "value": 1.0,
+      "value": 1.04,
       "unit": "percent",
-      "source": "https://www.boi.org.il/roles/statistics/banking/housing_cred/monthly-report-on-housing-loans/",
-      "lastUpdated": "2026-10-19",
-      "note": "dy260930.xlsx, table 877-2, unlinked variable loans with the next rate change in 2–5 years: margin +1.00% above the anchor."
+      "source": "https://www.boi.org.il/roles/statistics/banking/housing_cred/xls_report/",
+      "lastUpdated": "2026-12-03",
+      "note": "n11b.xls minus ≤1m prime/bullet row: unlinked variable housing loans resetting over a month: margin +1.04% above the anchor."
     }
   },
   "fixedRateByOriginBucket": {
@@ -105,9 +105,9 @@
         5.1
       ],
       "unit": "percent",
-      "source": "https://www.boi.org.il/roles/statistics/banking/housing_cred/monthly-report-on-housing-loans/",
-      "lastUpdated": "2026-09-26",
-      "note": "Yearly averages 2023–2026 (2026 = Jan–Aug): 5.02, 4.93, 4.88, 4.71. Series BNK_99034_LR_BIR_MRTG_467 (BOI SDMX API, dataflow BIR_MRTG_99)."
+      "source": "https://www.boi.org.il/roles/statistics/banking/housing_cred/xls_report/",
+      "lastUpdated": "2026-12-03",
+      "note": "Yearly averages 2023–2026 (2026 = Jan–Oct): 5.02, 4.93, 4.88, 4.71. Series BNK_99034_LR_BIR_MRTG_467 / n11b.xls Table XIV-11.2 col 2."
     }
   }
 }
