@@ -6,8 +6,7 @@
 import Base from '../../layouts/Base.astro';
 import { getEnv } from '../../server/env';
 import { sameOrigin } from '../../server/guard';
-import { logEvent, timingLabel } from '../../server/leads';
-import { formatILS } from '../../../lib/mortgage';
+import { formatStoredLeadLines, logEvent, timingLabel } from '../../server/leads';
 
 export const prerender = false;
 
@@ -42,27 +41,22 @@ if (lead && Astro.request.method === 'POST' && sameOrigin(Astro.request)) {
 }
 if (!lead) Astro.response.status = 404;
 
-const inputs = lead ? (JSON.parse(lead.inputs_json) as Record<string, number | string>) : {};
-const results = lead ? (JSON.parse(lead.results_json) as Record<string, any>) : {};
+let inputs: Record<string, unknown> = {};
+let results: Record<string, unknown> = {};
+if (lead) {
+  try {
+    inputs = JSON.parse(lead.inputs_json) as Record<string, unknown>;
+  } catch {
+    inputs = {};
+  }
+  try {
+    results = JSON.parse(lead.results_json) as Record<string, unknown>;
+  } catch {
+    results = {};
+  }
+}
 const phoneLocal = lead ? lead.phone.replace('+972', '0') : '';
-const rows: [string, string][] = !lead
-  ? []
-  : lead.kind === 'refinance'
-    ? [
-        ['יתרה', formatILS(Number(inputs.balance))],
-        ['החזר חודשי', formatILS(Number(inputs.payment))],
-        ['שנים שנותרו', String(inputs.years)],
-        ['חיסכון נטו משוער', results.ok ? `${formatILS(Math.max(0, results.netTotal.low))}–${formatILS(results.netTotal.high)}` : '—'],
-        ['מטרה', String(inputs.goal ?? '—')],
-        ['מסלול קבוע', String(inputs.hasFixed ?? '—')],
-        ['נלקחה', String(inputs.taken ?? '—')],
-      ]
-    : [
-        ['הכנסה נטו', formatILS(Number(inputs.netIncome))],
-        ['הון עצמי', formatILS(Number(inputs.equity))],
-        ['משכנתא משוערת', formatILS(Number(results.loanAtMaxPrice ?? 0))],
-        ['מחיר דירה משוער', formatILS(Number(results.maxPrice ?? 0))],
-      ];
+const rows: [string, string][] = lead ? formatStoredLeadLines(lead.kind === 'buyer' ? 'buyer' : 'refinance', inputs, results) : [];
 ---
 <Base title="סטטוס ליד" description="סטטוס ליד" noindex bare>
   <main id="main" class="page">

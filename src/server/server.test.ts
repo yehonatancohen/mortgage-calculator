@@ -1,8 +1,21 @@
-import { describe, expect, it } from 'vitest';
-import { computeBuyer, computeRefinance, validateLead } from './leads';
+import fs from 'node:fs';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  computeBuyer,
+  computeRefinance,
+  deliverHeldLead,
+  formatStoredLeadLines,
+  listAdvisorsWithStats,
+  pickNextAdvisor,
+  storeAndDeliver,
+  validateLead,
+} from './leads';
 import { checkToken, issueToken } from './otp';
 import { randomCode, randomToken, safeEqual } from './crypto';
 import type { Env } from './env';
+import { notifyAdvisor } from './notify';
 import { isTestRequest, testModeCookies, testToken, verifyTestToken } from './testmode';
 
 const base = {
@@ -14,6 +27,50 @@ const base = {
   consentContact: true,
   inputs: { balance: 1_200_000, payment: 8_300, years: 22 },
 };
+
+/** Minimal D1Database shim backed by node:sqlite DatabaseSync so real SQL migrations are tested. */
+function createMockD1(): D1Database {
+  const sqlite = new DatabaseSync(':memory:');
+  const migDir = path.resolve(process.cwd(), 'migrations');
+  for (const file of fs.readdirSync(migDir).filter((f) => f.endsWith('.sql')).sort()) {
+    sqlite.exec(fs.readFileSync(path.join(migDir, file), 'utf8'));
+  }
+
+  const makeStmt = (sql: string, bound: unknown[] = []) => {
+    const runWith = () => {
+      // Translate ?1, ?2 positional parameters (SQLite supports ?1 natively; node:sqlite accepts positional args in order ?1..N)
+      const stmt = sqlite.prepare(sql);
+      return stmt;
+    };
+    return {
+      bind: (...args: unknown[]) => makeStmt(sql, args),
+      first: async <T = Record<string, unknown>>() => {
+        const stmt = runWith();
+        const row = stmt.get(...(bound as never[])) as T | undefined;
+        return row ?? null;
+      },
+      all: async <T = Record<string, unknown>>() => {
+        const stmt = runWith();
+        const results = stmt.all(...(bound as never[])) as T[];
+        return { results, success: true, meta: {} };
+      },
+      run: async () => {
+        const stmt = runWith();
+        stmt.run(...(bound as never[]));
+        return { success: true, meta: {} };
+      },
+    };
+  };
+
+  return {
+    prepare: (sql: string) => makeStmt(sql),
+    batch: async (stmts: Array<{ run: () => Promise<unknown> }>) => Promise.all(stmts.map((s) => s.run())),
+  } as unknown as D1Database;
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe('validateLead', () => {
   it('accepts a complete payload and normalizes the phone', () => {
@@ -39,13 +96,40 @@ describe('validateLead', () => {
   });
 });
 
-describe('server recompute', () => {
+describe('server recompute & Hebrew lead formatting', () => {
   it('recomputes refinance results and scores without trusting client numbers', () => {
     const c = computeRefinance({ ...base.inputs, savings: 9_999_999 }, true, 'now', '/');
     expect(c).not.toBeNull();
     expect(c!.inputs).not.toHaveProperty('savings');
     expect(c!.score).toBeGreaterThan(0);
     expect(['A', 'B', 'C']).toContain(c!.tier);
+  });
+  it('formats optional refinance and buyer enum fields into Hebrew (never raw English tokens)', () => {
+    const refi = computeRefinance(
+      {
+        ...base.inputs,
+        taken: '2020to2022',
+        hasFixed: 'yes',
+        goal: 'lower',
+        tracks: [{ amount: 1_200_000, rate: 5.8, type: 'fixed', years: 22 }],
+      },
+      false,
+      'now',
+      '/',
+    )!;
+    const map = Object.fromEntries(refi.lines);
+    expect(map['נלקחה']).toBe('2020–2022');
+    expect(map['מסלול קבוע']).toBe('כן');
+    expect(map['מטרה']).toBe('הקטנת החזר חודשי');
+    expect(map['מסלול 1']).toContain('קבועה');
+
+    // Stored JSON round-trip (used by manual /admin delivery and /lead/[token]/) matches live lines
+    expect(formatStoredLeadLines('refinance', refi.inputs, refi.results)).toEqual(refi.lines);
+
+    const buyer = computeBuyer({ netIncome: 22_000, obligations: 1_500, equity: 600_000, years: 25, buyerType: 'firstHome' }, false, 'now')!;
+    const buyerMap = Object.fromEntries(buyer.lines);
+    expect(buyerMap['סוג רכישה']).toBe('דירה ראשונה');
+    expect(formatStoredLeadLines('buyer', buyer.inputs, buyer.results)).toEqual(buyer.lines);
   });
   it('an unverified phone no longer forces tier C (SMS verification is disabled)', () => {
     expect(['A', 'B', 'C']).toContain(computeRefinance(base.inputs, false, 'now', '/')!.tier);
@@ -59,6 +143,113 @@ describe('server recompute', () => {
     expect(c).not.toBeNull();
     expect(Number((c!.results as { loanAtMaxPrice: number }).loanAtMaxPrice)).toBeGreaterThan(0);
     expect(computeBuyer({ netIncome: 22_000, obligations: 0, equity: 600_000, years: 25, buyerType: 'castle' }, true, 'now')).toBeNull();
+  });
+});
+
+describe('advisor notifications & multi-advisor trial quotas', () => {
+  it('never claims SMS verification when phoneVerified is false, and fails cleanly with no channel', async () => {
+    const noChannel = await notifyAdvisor({} as Env, { email: null, webhook_url: null }, {
+      id: '1',
+      kind: 'refinance',
+      firstName: 'דנה',
+      phone: '0501234567',
+      phoneVerified: false,
+      timing: 'now',
+      tier: 'A',
+      score: 85,
+      statusUrl: 'https://tachles-mashkanta.co.il/lead/tok/',
+      lines: [],
+    });
+    expect(noChannel).toEqual({ configured: false, email: false, webhook: false });
+
+    const bodies: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: unknown, init?: RequestInit) => {
+        bodies.push(String(init?.body ?? ''));
+        return new Response('{}', { status: 200 });
+      }),
+    );
+
+    const env = { RESEND_API_KEY: 're_test', EMAIL_FROM: 'leads@tachles-mashkanta.co.il' } as Env;
+    await notifyAdvisor(env, { email: 'a@example.com', webhook_url: null }, {
+      id: '1',
+      kind: 'refinance',
+      firstName: 'דנה',
+      phone: '0501234567',
+      phoneVerified: false,
+      timing: 'now',
+      tier: 'A',
+      score: 85,
+      statusUrl: 'https://tachles-mashkanta.co.il/lead/tok/',
+      lines: [],
+    });
+    expect(bodies[0]).not.toContain('SMS');
+
+    await notifyAdvisor(env, { email: 'a@example.com', webhook_url: null }, {
+      id: '2',
+      kind: 'refinance',
+      firstName: 'דנה',
+      phone: '0501234567',
+      phoneVerified: true,
+      timing: 'now',
+      tier: 'A',
+      score: 85,
+      statusUrl: 'https://tachles-mashkanta.co.il/lead/tok/',
+      lines: [],
+    });
+    expect(bodies[1]).toContain('SMS');
+  });
+
+  it('holds Tier A leads when no advisor is configured, round-robins across trial advisors, and enforces max_leads', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })));
+    const DB = createMockD1();
+    const env = { DB, RESEND_API_KEY: 're_test', EMAIL_FROM: 'leads@tachles-mashkanta.co.il' } as Env;
+
+    const makeValidLead = (phoneSuffix: number) => {
+      const v = validateLead({ ...base, phone: `050-123-45${String(phoneSuffix).padStart(2, '0')}` });
+      if (!v.ok) throw new Error('invalid');
+      const computed = computeRefinance(base.inputs, false, 'now', '/')!;
+      expect(computed.tier).toBe('A');
+      return { lead: v.value, computed };
+    };
+
+    // 1. No advisor configured yet -> Tier A lead is held (not silently marked delivered to nobody!)
+    const first = makeValidLead(1);
+    const { id: heldId } = await storeAndDeliver(env, 'https://tachles-mashkanta.co.il', first.lead, first.computed, false, { userAgent: 'ua', ipHash: 'ip1' });
+    const heldRow = await DB.prepare('SELECT tier, status, advisor_id FROM leads WHERE id = ?1').bind(heldId).first<{ tier: string; status: string; advisor_id: string | null }>();
+    expect(heldRow).toEqual({ tier: 'A', status: 'held', advisor_id: null });
+
+    // 2. Add two trial advisors with max_leads = 2 each
+    await DB.prepare(`INSERT INTO advisors (id, name, email, active, max_leads) VALUES ('adv1', 'יועץ 1', 'a1@example.com', 1, 2)`).run();
+    await DB.prepare(`INSERT INTO advisors (id, name, email, active, max_leads) VALUES ('adv2', 'יועץ 2', 'a2@example.com', 1, 2)`).run();
+
+    // Manually deliver the held lead -> goes to adv1
+    const manual = await deliverHeldLead(env, 'https://tachles-mashkanta.co.il', heldId);
+    expect(manual).toEqual({ ok: true, advisorName: 'יועץ 1' });
+
+    // Next 3 Tier A leads distribute adv2 -> adv1 -> adv2, filling both 2-lead quotas
+    const assigned: (string | null)[] = [];
+    for (const n of [2, 3, 4]) {
+      const item = makeValidLead(n);
+      const { id } = await storeAndDeliver(env, 'https://tachles-mashkanta.co.il', item.lead, item.computed, false, { userAgent: 'ua', ipHash: `ip${n}` });
+      const row = await DB.prepare('SELECT advisor_id, status FROM leads WHERE id = ?1').bind(id).first<{ advisor_id: string | null; status: string }>();
+      assigned.push(`${row!.status}:${row!.advisor_id}`);
+    }
+    expect(assigned).toEqual(['delivered:adv2', 'delivered:adv1', 'delivered:adv2']);
+
+    // Both trial advisors are now at 2/2 -> pickNextAdvisor returns null, and lead #5 is safely held!
+    expect(await pickNextAdvisor(env)).toBeNull();
+    const fifth = makeValidLead(5);
+    const { id: fifthId } = await storeAndDeliver(env, 'https://tachles-mashkanta.co.il', fifth.lead, fifth.computed, false, { userAgent: 'ua', ipHash: 'ip5' });
+    const fifthRow = await DB.prepare('SELECT tier, status, advisor_id FROM leads WHERE id = ?1').bind(fifthId).first<{ tier: string; status: string; advisor_id: string | null }>();
+    expect(fifthRow).toEqual({ tier: 'A', status: 'held', advisor_id: null });
+
+    const stats = await listAdvisorsWithStats(env);
+    expect(stats.map((s) => [s.id, s.delivered_count, s.max_leads])).toEqual([
+      ['adv1', 2, 2],
+      ['adv2', 2, 2],
+    ]);
   });
 });
 

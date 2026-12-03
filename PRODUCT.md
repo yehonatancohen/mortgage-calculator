@@ -75,7 +75,7 @@ web
 ## Brand Commitments
 
 - **Personality:** official, clear, calm, precise, quietly modern. Three words: **trustworthy, effortless, exact**.
-- **Voice:** short, plain, direct Hebrew. No unnecessary word. Gender-inclusive slash forms where addressing the user (תרצה/י, בודק/ת).
+- **Voice:** follows [../BRAND-VOICE.md](../BRAND-VOICE.md) for all site copy (guides, pages, calculator texts, emails). Short, plain, direct Hebrew. No unnecessary word. Gender-inclusive slash forms where addressing the user (תרצה/י, בודק/ת).
 - **Visual standing preference (chosen 2026-09-22):** the category standard, executed at full craft, with no novelty world. The craft bar is **Wise** (live calculators, honest breakdowns), **GOV.UK** (one question per page, plain official clarity) and **Monzo / Revolut** (mobile money UI, big-number hero, thumb-reach actions).
 - **Anti-references:** loud banking ads, stock photos of smiling families with keys, gradients everywhere, generic SaaS hero sections, "AI slop" card grids, pushy pop-ups.
 

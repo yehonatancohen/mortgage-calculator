@@ -1,13 +1,13 @@
 ---
 /**
- * Operator admin: review Tier B leads, deliver or move to nurture, see outcomes per tier
- * (the data used to recalibrate config/scoring.ts). Protected by Basic auth.
+ * Operator admin: review held leads (Tier B, or Tier A when no advisor had capacity), deliver to
+ * an advisor or move to nurture, and inspect outcomes per tier for recalibrating config/scoring.ts.
  */
 import Base from '../../layouts/Base.astro';
 import { adminAuthorized, unauthorized } from '../../server/auth';
 import { getEnv } from '../../server/env';
 import { sameOrigin } from '../../server/guard';
-import { deliverHeldLead, logEvent, timingLabel } from '../../server/leads';
+import { deliverHeldLead, listAdvisorsWithStats, logEvent, OUTCOME_LABEL, timingLabel } from '../../server/leads';
 
 export const prerender = false;
 
@@ -22,8 +22,18 @@ if (Astro.request.method === 'POST' && sameOrigin(Astro.request)) {
   const form = await Astro.request.formData();
   const id = String(form.get('id') ?? '');
   const action = String(form.get('action') ?? '');
+  const advisorId = String(form.get('advisorId') ?? 'auto');
   if (action === 'deliver') {
-    message = (await deliverHeldLead(env, origin, id)) ? 'הליד נשלח ליועץ.' : 'לא ניתן לשלוח את הליד הזה.';
+    const res = await deliverHeldLead(env, origin, id, advisorId);
+    if (res.ok) {
+      message = `הליד נשלח אל ${res.advisorName}.`;
+    } else if (res.reason === 'no_advisor') {
+      message = 'אין יועץ פעיל עם מייל/Webhook ומכסה פנויה. הגדירו יועץ בעמוד היועצים.';
+    } else if (res.reason === 'notify_failed') {
+      message = 'שליחת ההתראה ליועץ נכשלה (בדקו הגדרות Resend / Webhook). הליד נשאר בהמתנה.';
+    } else {
+      message = 'לא ניתן לשלוח את הליד הזה.';
+    }
   } else if (action === 'nurture') {
     await env.DB.prepare(`UPDATE leads SET status = 'nurture', tier = 'C' WHERE id = ?1 AND status = 'held' AND is_test = 0`).bind(id).run();
     await logEvent(env, id, 'tier_changed', { to: 'C', by: 'admin' });
@@ -31,10 +41,20 @@ if (Astro.request.method === 'POST' && sameOrigin(Astro.request)) {
   }
 }
 
+const advisors = await listAdvisorsWithStats(env);
+const advisorNames = new Map(advisors.map((a) => [a.id, a.name]));
+const activeAdvisors = advisors.filter((a) => a.active === 1);
+const eligibleAdvisors = activeAdvisors.filter(
+  (a) => Boolean(a.email?.trim() || a.webhook_url?.trim() || env.ADVISOR_WEBHOOK_URL?.trim()) && (a.max_leads === null || a.delivered_count < a.max_leads),
+);
+
 const filter = Astro.url.searchParams.get('status') ?? 'held';
 const STATUSES = ['held', 'delivered', 'nurture', 'duplicate', 'all'] as const;
 const where = filter === 'all' ? 'WHERE is_test = 0' : 'WHERE is_test = 0 AND status = ?1';
-const stmt = env.DB.prepare(`SELECT id, created_at, kind, first_name, phone, timing, tier, score, score_json, status, outcome, entry_page, inputs_json FROM leads ${where} ORDER BY created_at DESC LIMIT 200`);
+const stmt = env.DB.prepare(
+  `SELECT id, created_at, kind, first_name, phone, timing, tier, score, score_json, status, advisor_id, outcome, entry_page, inputs_json
+   FROM leads ${where} ORDER BY created_at DESC LIMIT 200`,
+);
 const { results: leads } = await (filter === 'all' ? stmt : stmt.bind(filter)).all<Record<string, string | number | null>>();
 
 const { results: outcomes } = await env.DB.prepare(
@@ -63,10 +83,16 @@ const groups = (json: unknown) => {
       <nav class="chips" aria-label="סינון">
         {STATUSES.map((s) => <a class="chip" href={`?status=${s}`} aria-pressed={filter === s ? 'true' : 'false'}>{STATUS_LABEL[s]}</a>)}
       </nav>
+      <a href="/admin/advisors/">יועצים ומכסות (<bdi class="num">{eligibleAdvisors.length}</bdi> זמינים)</a>
       <a href="/admin/export.csv">ייצוא CSV</a>
       <a href="/admin/test-mode/">מצב בדיקה</a>
     </header>
     {message && <p class="notice" role="status">{message}</p>}
+    {eligibleAdvisors.length === 0 && (
+      <p class="notice" role="status">
+        אין כרגע יועץ פעיל עם מייל/Webhook ומכסה פנויה — לידים חדשים בדרגה A יישמרו תחת "לבדיקה" ולא יאבדו. <a href="/admin/advisors/">הגדרת יועץ</a>
+      </p>
+    )}
 
     <section>
       <h2>תוצאות לפי דרגה</h2>
@@ -87,7 +113,7 @@ const groups = (json: unknown) => {
       <h2>{STATUS_LABEL[filter] ?? filter} (<bdi class="num">{leads.length}</bdi>)</h2>
       <div class="table-wrap">
         <table class="data-table">
-          <thead><tr><th>נוצר</th><th>שם</th><th>טלפון</th><th>סוג</th><th>מתי</th><th>דרגה</th><th class="num">ציון</th><th>פירוט</th><th>כניסה</th><th>תוצאה</th><th>פעולה</th></tr></thead>
+          <thead><tr><th>נוצר</th><th>שם</th><th>טלפון</th><th>סוג</th><th>מתי</th><th>דרגה</th><th class="num">ציון</th><th>פירוט</th><th>יועץ</th><th>כניסה</th><th>תוצאה</th><th>פעולה</th></tr></thead>
           <tbody>
             {leads.map((l) => (
               <tr>
@@ -99,12 +125,23 @@ const groups = (json: unknown) => {
                 <td>{l.tier}</td>
                 <td class="num">{l.score ?? '—'}</td>
                 <td>{groups(l.score_json)}</td>
+                <td>{l.advisor_id ? (advisorNames.get(String(l.advisor_id)) ?? l.advisor_id) : '—'}</td>
                 <td class="num">{l.entry_page}</td>
-                <td>{l.outcome ?? '—'}</td>
+                <td>{l.outcome ? (OUTCOME_LABEL[String(l.outcome)] ?? l.outcome) : '—'}</td>
                 <td>
                   {l.status === 'held' && (
                     <form method="post" class="admin__actions">
                       <input type="hidden" name="id" value={String(l.id)} />
+                      {activeAdvisors.length > 0 && (
+                        <select name="advisorId" class="admin__select" aria-label="בחירת יועץ">
+                          <option value="auto">הבא בתור</option>
+                          {activeAdvisors.map((a) => (
+                            <option value={a.id}>
+                              {a.name} ({a.delivered_count}/{a.max_leads ?? '∞'})
+                            </option>
+                          ))}
+                        </select>
+                      )}
                       <button class="btn btn--secondary" name="action" value="deliver">שליחה ליועץ</button>
                       <button class="btn btn--quiet" name="action" value="nurture">לטיפוח</button>
                     </form>
@@ -136,7 +173,16 @@ const groups = (json: unknown) => {
   }
   .admin__actions {
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: var(--space-2);
+  }
+  .admin__select {
+    font: inherit;
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm, 6px);
+    background: var(--surface, #fff);
   }
   .admin .chip {
     text-decoration: none;

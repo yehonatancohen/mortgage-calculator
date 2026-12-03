@@ -11,12 +11,21 @@ export interface LeadSummary {
   kind: 'refinance' | 'buyer';
   firstName: string;
   phone: string;
+  phoneVerified?: boolean;
   timing: string | null;
   tier: 'A' | 'B' | 'C';
   score: number | null;
   statusUrl: string;
   lines: [string, string][];
 }
+
+export interface AdvisorDeliveryResult {
+  configured: boolean;
+  email: boolean;
+  webhook: boolean;
+}
+
+export const deliverySucceeded = (r: AdvisorDeliveryResult): boolean => r.configured && r.email && r.webhook;
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
@@ -59,21 +68,29 @@ function leadEmailHtml(l: LeadSummary, intro: string) {
   <p style="color:#5f686d;font-size:13px">הליד בלעדי לך. ${esc(SITE.brand)}</p></div>`;
 }
 
-export async function notifyAdvisor(env: Env, advisor: { email: string | null; webhook_url: string | null }, l: LeadSummary) {
-  const results = { email: true, webhook: true };
-  if (advisor.email) {
-    results.email = await sendEmail(env, advisor.email, `ליד חדש: ${l.firstName} (${l.kind === 'refinance' ? 'מחזור' : 'רכישה'})`, leadEmailHtml(l, 'ליד חדש ובלעדי. הטלפון אומת ב־SMS.'));
+export async function notifyAdvisor(env: Env, advisor: { email: string | null; webhook_url: string | null }, l: LeadSummary): Promise<AdvisorDeliveryResult> {
+  const emailTo = advisor.email?.trim() || null;
+  const hook = advisor.webhook_url?.trim() || env.ADVISOR_WEBHOOK_URL?.trim() || null;
+  if (!emailTo && !hook) {
+    return { configured: false, email: false, webhook: false };
   }
-  const hook = advisor.webhook_url ?? env.ADVISOR_WEBHOOK_URL;
+  const intro = l.phoneVerified ? 'ליד חדש ובלעדי מתכל׳ס משכנתא. המספר אומת בקוד SMS.' : 'ליד חדש ובלעדי מתכל׳ס משכנתא.';
+  const results: AdvisorDeliveryResult = { configured: true, email: true, webhook: true };
+  if (emailTo) {
+    results.email = await sendEmail(env, emailTo, `ליד חדש: ${l.firstName} (${l.kind === 'refinance' ? 'מחזור' : 'רכישה'})`, leadEmailHtml(l, intro));
+  }
   if (hook) {
-    results.webhook = await postWebhook(env, hook, { type: 'lead.delivered', lead: { id: l.id, kind: l.kind, firstName: l.firstName, phone: l.phone, timing: l.timing, statusUrl: l.statusUrl, details: Object.fromEntries(l.lines) } });
+    results.webhook = await postWebhook(env, hook, {
+      type: 'lead.delivered',
+      lead: { id: l.id, kind: l.kind, firstName: l.firstName, phone: l.phone, phoneVerified: Boolean(l.phoneVerified), timing: l.timing, statusUrl: l.statusUrl, details: Object.fromEntries(l.lines) },
+    });
   }
   return results;
 }
 
-export async function notifyAdminReview(env: Env, l: LeadSummary, adminUrl: string) {
+export async function notifyAdminReview(env: Env, l: LeadSummary, adminUrl: string, intro = 'ליד ממתין לבדיקה ידנית.') {
   if (!env.ADMIN_EMAIL) return true;
-  return sendEmail(env, env.ADMIN_EMAIL, `ליד לבדיקה ידנית (${l.tier}, ${l.score ?? '—'})`, leadEmailHtml({ ...l, statusUrl: adminUrl }, 'ליד ממתין לבדיקה ידנית.'));
+  return sendEmail(env, env.ADMIN_EMAIL, `ליד לבדיקה ידנית (${l.tier}, ${l.score ?? '—'})`, leadEmailHtml({ ...l, statusUrl: adminUrl }, intro));
 }
 
 /** Owner test mode: the same email the advisor would get, sent to ADMIN_EMAIL instead. No
