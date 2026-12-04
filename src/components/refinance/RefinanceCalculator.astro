@@ -72,6 +72,17 @@ const figureStyle = (text: string) => `--chars: ${text.length}`;
   <section class="step" data-step-id="inputs" aria-labelledby="refi-inputs-title">
     <h2 class="step__title" id="refi-inputs-title" tabindex="-1">הנתונים מדוח המשכנתא</h2>
     <div class="step__body">
+      <!-- Revealed by scripts/refinance.ts (needs JS). Sends the file to /api/scan/. -->
+      <div class="scan" data-scan hidden>
+        <button type="button" class="add-track scan__btn" data-scan-btn><Icon name="receipt" class="add-track__icon" />צלמו את דוח היתרות ונמלא בשבילכם</button>
+        <input type="file" accept="image/*,application/pdf" data-scan-input hidden aria-label="צילום או PDF של דוח המשכנתא" />
+        <details class="scan__how">
+          <summary>איך זה עובד</summary>
+          <p>מצלמים או מעלים את דוח היתרות לסילוק שמקבלים מהבנק (תמונה או PDF). מערכת AI של Google קוראת ממנו רק מספרים: מסלולים, יתרות, ריביות, שנים ועמלת פירעון, ואנחנו ממלאים אותם כאן.</p>
+          <p>הקובץ לא נשמר אצלנו. אם רוצים, אפשר לכסות את השם ומספר תעודת הזהות לפני הצילום, הם לא נחוצים לחישוב. אחרי המילוי עברו על כל מספר מול הדוח. <a href="/privacy/">פרטיות</a></p>
+        </details>
+        <p class="scan__status" data-scan-status aria-live="polite"></p>
+      </div>
       <AmountField name="balance" label="יתרת המשכנתא" icon="home" value={d.balance} min={REFI.balance.min} max={REFI.balance.max} step={REFI.balance.step} textMax={20_000_000} shorthand="balance" />
       <AmountField name="payment" label="החזר חודשי נוכחי" icon="calendar" value={d.payment} min={REFI.payment.min} max={REFI.payment.max} step={REFI.payment.step} textMin={300} textMax={200_000} shorthand="payment" />
       <div class="tracks" data-tracks hidden>

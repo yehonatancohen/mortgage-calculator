@@ -110,6 +110,56 @@ export function initRefinance(root: HTMLElement) {
     if (fee !== undefined) trackOnce('report_fee_entered');
   });
 
+  // ---------- Optional: fill the inputs from a photo/PDF of the report ----------
+  const scanRoot = root.querySelector<HTMLElement>('[data-scan]');
+  if (scanRoot) {
+    const fileInput = scanRoot.querySelector<HTMLInputElement>('[data-scan-input]')!;
+    const btn = scanRoot.querySelector<HTMLButtonElement>('[data-scan-btn]')!;
+    const status = scanRoot.querySelector<HTMLElement>('[data-scan-status]')!;
+    const say = (text: string, kind: 'busy' | 'ok' | 'error' | '') => {
+      status.textContent = text;
+      status.dataset.kind = kind;
+    };
+    scanRoot.hidden = false;
+    btn.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', async () => {
+      const file = fileInput.files?.[0];
+      fileInput.value = '';
+      if (!file) return;
+      btn.disabled = true;
+      btn.setAttribute('aria-busy', 'true');
+      say('קוראים את הדוח. זה לוקח כמה שניות…', 'busy');
+      track('scan_started');
+      const { scanFile, SCAN_ERRORS, SCAN_FALLBACK_ERROR } = await import('./scan');
+      const res = await scanFile(file);
+      btn.disabled = false;
+      btn.removeAttribute('aria-busy');
+      if (!res.ok) {
+        track('scan_failed', { reason: res.reason });
+        say(SCAN_ERRORS[res.reason] ?? SCAN_FALLBACK_ERROR, 'error');
+        return;
+      }
+      const r = res.result;
+      if (r.years !== undefined) fields.years.set(Math.min(cfg.bounds.years[1], Math.max(cfg.bounds.years[0], r.years)));
+      if (r.reportedFee !== undefined) {
+        feeInput.value = formatILS(r.reportedFee).slice(1);
+        change({ reportedFee: r.reportedFee });
+      }
+      if (r.tracks.length > 0) tracks.fill(r.tracks);
+      else {
+        if (r.balance !== undefined) fields.balance.set(r.balance);
+        if (r.payment !== undefined) fields.payment.set(r.payment);
+      }
+      track('scan_succeeded', { tracks: r.tracks.length });
+      say(
+        r.tracks.length > 0
+          ? `מילאנו ${r.tracks.length === 1 ? 'מסלול אחד' : `${r.tracks.length} מסלולים`} מהדוח. עברו על כל מספר מול הדוח ותקנו אם צריך, ואז המשיכו.`
+          : 'מילאנו את מה שהצלחנו לקרוא מהדוח. עברו על המספרים מול הדוח ותקנו אם צריך.',
+        'ok',
+      );
+    });
+  }
+
   // ---------- Lead / alert context ----------
   const inputs = () => ({ balance: state.balance, payment: state.payment, years: state.years, taken: state.taken, hasFixed: state.hasFixed, goal: state.goal, tracks: state.tracks, reportedFee: state.reportedFee });
   const leadRoot = root.querySelector<HTMLElement>('[data-lead]');

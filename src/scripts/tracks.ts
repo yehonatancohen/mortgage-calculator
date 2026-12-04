@@ -244,6 +244,26 @@ export function initTracks(root: HTMLElement, opts: Options) {
   const api = {
     active: () => !wrap.hidden,
     recompute,
+    /** Replace all rows with these tracks (from a scanned report). Values are already within the
+     * bounds above (src/server/scan.ts); they stay editable and are re-validated like typed ones. */
+    fill(items: TrackState[]) {
+      if (items.length === 0) return;
+      singleFields.forEach((f) => (f.hidden = true));
+      wrap.hidden = false;
+      list.replaceChildren();
+      problem = null;
+      for (const t of items.slice(0, MAX_TRACKS)) {
+        const row = addRow(t.amount);
+        (row.querySelector('[data-track-type]') as unknown as { value: string }).value = t.type;
+        row.querySelector<HTMLInputElement>('[data-track-rate]')!.value = t.rate.toFixed(2);
+        if (t.margin !== undefined) row.querySelector<HTMLInputElement>('[data-track-margin]')!.value = String(t.margin);
+        if (t.years !== undefined) row.querySelector<HTMLInputElement>('[data-track-years]')!.value = String(t.years);
+        syncType(row);
+        syncRow(row);
+      }
+      refresh();
+      recompute();
+    },
     /** Explain a payment the balance and years cannot produce (null clears it). */
     setProblem(msg: string | null) {
       problem = msg;

@@ -28,6 +28,11 @@ export interface Env {
   /** Operator: receives Tier B review notices; password for /admin (user "admin"). */
   ADMIN_EMAIL?: string;
   ADMIN_PASSWORD?: string;
+  /** Gemini API key for /api/scan/ (reading a photographed mortgage report). Must be a billed
+   * (paid-tier) project: free-tier content may be used by Google. Unset = scanning is off. */
+  GEMINI_API_KEY?: string;
+  /** Optional model override for /api/scan/ (default in src/server/scan.ts). */
+  GEMINI_MODEL?: string;
   /** Shared with the tachles-admin Worker; authorizes /api/internal/held-lead. Unset = endpoint closed. */
   INTERNAL_API_KEY?: string;
   /** Inbox for the public contact form. Falls back to ADMIN_EMAIL when unset. Never checked into source. */
