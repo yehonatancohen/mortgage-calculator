@@ -11,6 +11,15 @@ import type { TrackType } from '../../lib/mortgage';
 import type { Env } from './env';
 
 export const SCAN_MAX_BYTES = 8 * 1024 * 1024;
+export const SCAN_MAX_PDF_BYTES = 3 * 1024 * 1024;
+export const SCAN_MAX_PDF_PAGES = 6;
+
+/** Rough page count from "/Type /Page" objects. PDFs that hide them in compressed object streams
+ * count as 0 and pass; the 3MB cap still bounds those. */
+export function pdfPageCount(bytes: Uint8Array): number {
+  const text = new TextDecoder('latin1').decode(bytes);
+  return (text.match(/\/Type\s*\/Page(?![a-zA-Z])/g) ?? []).length;
+}
 export const DEFAULT_SCAN_MODEL = 'gemini-3.5-flash-lite';
 
 /** Same bounds as src/scripts/tracks.ts and the calculator's config. */

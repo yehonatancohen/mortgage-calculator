@@ -38,6 +38,7 @@ export async function scanFile(file: File): Promise<ScanOutcome> {
   else if (file.type.startsWith('image/') || file.type === '') body = await shrinkImage(file);
   else return { ok: false, reason: 'bad_type' };
   if (!body) return { ok: false, reason: 'bad_type' };
+  if (body === file && file.size > 3 * 1024 * 1024) return { ok: false, reason: 'too_large' };
   if (body.size > MAX_BYTES) return { ok: false, reason: 'too_large' };
   try {
     const res = await fetch('/api/scan/', { method: 'POST', body, headers: { 'content-type': 'application/octet-stream' } });
@@ -52,7 +53,7 @@ export const SCAN_ERRORS: Record<string, string> = {
   not_recognized: 'לא זיהינו בקובץ דוח משכנתא. נסו צילום חד יותר של דוח היתרות, או מלאו את המספרים בעצמכם.',
   rate_limited: 'הגעתם למספר הסריקות המרבי לעכשיו. אפשר למלא את המספרים בעצמכם, או לנסות שוב בעוד שעה.',
   busy: 'הסריקה לא זמינה כרגע. אפשר למלא את המספרים בעצמכם.',
-  too_large: 'הקובץ גדול מדי. אפשר עד 8MB.',
+  too_large: 'הקובץ גדול מדי. אפשר תמונה, או PDF של עד 3MB ועד 6 עמודים.',
   bad_type: 'אפשר להעלות תמונה (JPG או PNG) או קובץ PDF.',
   network: 'אין חיבור כרגע. נסו שוב בעוד רגע.',
 };

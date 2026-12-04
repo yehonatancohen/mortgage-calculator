@@ -10,7 +10,7 @@
 import type { APIRoute } from 'astro';
 import { getEnv } from '../../server/env';
 import { ipHash, json, rateLimit, sameOrigin } from '../../server/guard';
-import { SCAN_MAX_BYTES, scanReport, sniffMime } from '../../server/scan';
+import { pdfPageCount, SCAN_MAX_BYTES, SCAN_MAX_PDF_BYTES, SCAN_MAX_PDF_PAGES, scanReport, sniffMime } from '../../server/scan';
 
 export const prerender = false;
 
@@ -29,15 +29,20 @@ export const POST: APIRoute = async ({ request }) => {
   if (!(await rateLimit(env, `scan:ip:h:${ip}`, 3, 3600)) || !(await rateLimit(env, `scan:ip:d:${ip}`, 10, 86_400))) {
     return json({ ok: false, reason: 'rate_limited' }, 429);
   }
-  if (!(await rateLimit(env, `scan:global:${day}`, GLOBAL_DAILY, 86_400))) {
-    return json({ ok: false, reason: 'busy' }, 429);
-  }
-
   const bytes = new Uint8Array(await request.arrayBuffer());
   if (bytes.length === 0) return json({ ok: false, reason: 'empty' }, 400);
   if (bytes.length > SCAN_MAX_BYTES) return json({ ok: false, reason: 'too_large' }, 413);
   const mime = sniffMime(bytes);
   if (!mime) return json({ ok: false, reason: 'bad_type' }, 415);
+  // A balance report is a page or two. Big/long PDFs cost more per scan (~560 tokens a page).
+  if (mime === 'application/pdf' && (bytes.length > SCAN_MAX_PDF_BYTES || pdfPageCount(bytes) > SCAN_MAX_PDF_PAGES)) {
+    return json({ ok: false, reason: 'too_large' }, 413);
+  }
+
+  // Counted only now, for files that will really reach Gemini: junk uploads can't use up the day.
+  if (!(await rateLimit(env, `scan:global:${day}`, GLOBAL_DAILY, 86_400))) {
+    return json({ ok: false, reason: 'busy' }, 429);
+  }
 
   const result = await scanReport(env, bytes, mime);
   if (typeof result === 'string') return json({ ok: false, reason: result === 'not_configured' ? 'unavailable' : 'failed' }, 502);

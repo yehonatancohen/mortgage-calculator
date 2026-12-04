@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sanitizeScan, sniffMime } from './scan';
+import { pdfPageCount, sanitizeScan, sniffMime } from './scan';
 
 describe('sniffMime', () => {
   const b = (...n: number[]) => new Uint8Array([...n, ...new Array(16).fill(0)]);
@@ -89,5 +89,12 @@ describe('sanitizeScan', () => {
   it('never passes through extra fields such as names or ID numbers', () => {
     const r = sanitizeScan({ recognized: true, tracks: [{ type: 'fixed', amount: 100000, rate: 4, name: 'x' }], idNumber: '123', name: 'x' });
     expect(JSON.stringify(r)).not.toMatch(/name|idNumber|123/);
+  });
+});
+
+describe('pdfPageCount', () => {
+  it('counts page objects but not the /Pages tree node', () => {
+    const pdf = new TextEncoder().encode('%PDF-1.7 1 0 obj <</Type /Pages /Count 2>> 2 0 obj <</Type /Page>> 3 0 obj <</Type/Page /Parent 1 0 R>>');
+    expect(pdfPageCount(pdf)).toBe(2);
   });
 });
