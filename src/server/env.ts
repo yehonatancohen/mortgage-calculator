@@ -28,6 +28,8 @@ export interface Env {
   /** Operator: receives Tier B review notices; password for /admin (user "admin"). */
   ADMIN_EMAIL?: string;
   ADMIN_PASSWORD?: string;
+  /** Shared with the tachles-admin Worker; authorizes /api/internal/held-lead. Unset = endpoint closed. */
+  INTERNAL_API_KEY?: string;
   /** Inbox for the public contact form. Falls back to ADMIN_EMAIL when unset. Never checked into source. */
   CONTACT_EMAIL?: string;
   /** Email via Resend (https://resend.com). Without a key, emails are logged. */
