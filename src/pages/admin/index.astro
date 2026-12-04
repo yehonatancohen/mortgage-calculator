@@ -28,7 +28,7 @@ if (Astro.request.method === 'POST' && sameOrigin(Astro.request)) {
     if (res.ok) {
       message = `הליד נשלח אל ${res.advisorName}.`;
     } else if (res.reason === 'no_advisor') {
-      message = 'אין יועץ פעיל עם מייל/Webhook ומכסה פנויה. הגדירו יועץ בעמוד היועצים.';
+      message = 'אין יועץ פעיל עם מייל/Webhook ומכסה פנויה. הגדירו יועץ ב-admin.tachles-mashkanta.co.il/advisors/.';
     } else if (res.reason === 'notify_failed') {
       message = 'שליחת ההתראה ליועץ נכשלה (בדקו הגדרות Resend / Webhook). הליד נשאר בהמתנה.';
     } else {
@@ -83,14 +83,14 @@ const groups = (json: unknown) => {
       <nav class="chips" aria-label="סינון">
         {STATUSES.map((s) => <a class="chip" href={`?status=${s}`} aria-pressed={filter === s ? 'true' : 'false'}>{STATUS_LABEL[s]}</a>)}
       </nav>
-      <a href="/admin/advisors/">יועצים ומכסות (<bdi class="num">{eligibleAdvisors.length}</bdi> זמינים)</a>
+      <a href="https://admin.tachles-mashkanta.co.il/advisors/">יועצים ומכסות (<bdi class="num">{eligibleAdvisors.length}</bdi> זמינים)</a>
       <a href="/admin/export.csv">ייצוא CSV</a>
       <a href="/admin/test-mode/">מצב בדיקה</a>
     </header>
     {message && <p class="notice" role="status">{message}</p>}
     {eligibleAdvisors.length === 0 && (
       <p class="notice" role="status">
-        אין כרגע יועץ פעיל עם מייל/Webhook ומכסה פנויה — לידים חדשים בדרגה A יישמרו תחת "לבדיקה" ולא יאבדו. <a href="/admin/advisors/">הגדרת יועץ</a>
+        אין כרגע יועץ פעיל עם מייל/Webhook ומכסה פנויה — לידים חדשים בדרגה A יישמרו תחת "לבדיקה" ולא יאבדו. <a href="https://admin.tachles-mashkanta.co.il/advisors/">הגדרת יועץ</a>
       </p>
     )}
 
