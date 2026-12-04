@@ -1,0 +1,102 @@
+---
+/**
+ * "Put our calculator on your site": copy-paste snippets for the iframe embeds in /embed/<calc>/.
+ * The plain <a> under each iframe is deliberate: it is the link that counts for search engines
+ * (links inside an iframe belong to our page, not the host's).
+ */
+import ProsePage from '../../layouts/ProsePage.astro';
+import { SITE } from '../../config/site';
+import { faqLd } from '../../seo/schema';
+
+const updated = '2026-12-04';
+const EMBEDS = [
+  { id: 'purchase-tax', name: 'מחשבון מס רכישה', fullPath: '/calculators/purchase-tax/', height: 760, who: 'מתווכים, עורכי דין במקרקעין ואתרי פרויקטים' },
+  { id: 'monthly-payment', name: 'מחשבון החזר חודשי', fullPath: '/calculators/monthly-payment/', height: 720, who: 'אתרי נדל"ן, בלוגים על דירה ראשונה וקבלנים' },
+];
+const snippet = (e: (typeof EMBEDS)[number]) =>
+  [
+    `<iframe src="${SITE.url}/embed/${e.id}/" title="${e.name}" width="100%" height="${e.height}" style="border:0;max-width:640px" loading="lazy"></iframe>`,
+    `<p style="font-size:13px">${e.name} מאת <a href="${SITE.url}${e.fullPath}">${SITE.brand}</a></p>`,
+    `<script src="${SITE.url}/embed.js" async></script>`,
+  ].join('\n');
+
+const faq = [
+  { q: 'כמה זה עולה?', a: 'כלום. אין הרשמה ואין תשלום. מבקשים רק להשאיר את שורת הקרדיט עם הקישור מתחת למחשבון.' },
+  { q: 'המחשבון אוסף מידע על הגולשים שלי?', a: 'לא. בגרסה להטמעה אין Google Analytics, אין Clarity ואין מעקב משלנו. הגולש מזין מספרים, והחישוב רץ אצלו בדפדפן.' },
+  { q: 'צריך לעדכן אותו כשהריביות או מדרגות המס משתנות?', a: 'לא. המחשבון נטען מהאתר שלנו, ולכן מתעדכן אוטומטית כשאנחנו מעדכנים את הנתונים מבנק ישראל ומרשות המסים.' },
+  { q: 'אפשר להתאים צבעים?', a: 'יש מצב בהיר ומצב כהה: מוסיפים ?theme=light או ?theme=dark בסוף כתובת ה-iframe. בלי זה המחשבון מתאים את עצמו להגדרות המכשיר של הגולש.' },
+];
+---
+<ProsePage
+  title="מחשבון משכנתא לאתר שלכם"
+  metaTitle="הטמעת מחשבון מס רכישה והחזר חודשי באתר שלכם, בחינם"
+  description="קוד הטמעה חינמי למחשבון מס רכישה ולמחשבון החזר חודשי על משכנתא. מעתיקים שלוש שורות לאתר, והמחשבון מתעדכן לבד כשהנתונים משתנים."
+  answer="מעתיקים את הקוד מתחת למחשבון שבחרתם ומדביקים אותו באתר. זה חינם, בלי הרשמה ובלי מעקב אחרי הגולשים שלכם, והמספרים מתעדכנים לבד מנתוני בנק ישראל ורשות המסים."
+  crumbs={[{ name: 'ראשי', path: '/' }, { name: 'מחשבונים', path: '/calculators/' }, { name: 'הטמעה באתר', path: '/calculators/embed/' }]}
+  updated={updated}
+  jsonLd={[faqLd(faq)]}
+>
+  {EMBEDS.map((e) => (
+    <section class="embed-offer">
+      <h2>{e.name}</h2>
+      <p>מתאים ל{e.who}.</p>
+      <iframe src={`/embed/${e.id}/`} title={e.name} width="100%" height={e.height} style="border:0;max-width:640px" loading="lazy"></iframe>
+      <label class="embed-offer__label" for={`code-${e.id}`}>הקוד להדבקה באתר</label>
+      <textarea id={`code-${e.id}`} class="embed-offer__code" readonly rows="6" dir="ltr" spellcheck="false">{snippet(e)}</textarea>
+      <button type="button" class="btn btn--secondary" data-copy={`code-${e.id}`}>העתקת הקוד</button>
+    </section>
+  ))}
+
+  <h2>שאלות</h2>
+  {faq.map((f) => (
+    <>
+      <h3>{f.q}</h3>
+      <p>{f.a}</p>
+    </>
+  ))}
+  <p>רוצים מחשבון אחר מהאתר באתר שלכם? <a href="/contact/">כתבו לנו</a>.</p>
+</ProsePage>
+
+<script is:inline src="/embed.js" async></script>
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const area = document.getElementById(btn.dataset.copy!) as HTMLTextAreaElement | null;
+      if (!area) return;
+      try {
+        await navigator.clipboard.writeText(area.value);
+      } catch {
+        area.select();
+        document.execCommand('copy');
+      }
+      const label = btn.textContent;
+      btn.textContent = 'הועתק';
+      setTimeout(() => (btn.textContent = label), 2000);
+    });
+  });
+</script>
+
+<style>
+  .embed-offer {
+    display: grid;
+    gap: var(--space-3);
+    margin-block-end: var(--space-10);
+  }
+  .embed-offer__label {
+    font-size: var(--text-sm);
+    color: var(--c-text-2);
+  }
+  .embed-offer__code {
+    inline-size: 100%;
+    font: 0.8125rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    padding: var(--space-3);
+    border: 1px solid var(--c-border-strong);
+    border-radius: var(--radius-md, 8px);
+    background: var(--c-surface);
+    color: var(--c-text);
+    resize: vertical;
+  }
+  .embed-offer .btn {
+    justify-self: start;
+  }
+</style>

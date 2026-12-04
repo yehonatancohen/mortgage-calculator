@@ -1,0 +1,12 @@
+---
+import EmbedLayout from '../../layouts/EmbedLayout.astro';
+import MonthlyPaymentCard from '../../components/calcs/MonthlyPaymentCard.astro';
+import { benchmarkRate } from '../../../lib/data';
+import type { MonthlyState } from '../../ui/calcs';
+
+// Same default as /calculators/monthly-payment/: the current benchmark rate, rounded to 0.01%.
+const initial: MonthlyState = { loan: 1_000_000, rate: Math.round(benchmarkRate() * 10000) / 100, years: 25 };
+---
+<EmbedLayout title="מחשבון החזר חודשי" fullPath="/calculators/monthly-payment/">
+  <MonthlyPaymentCard initial={initial} />
+</EmbedLayout>

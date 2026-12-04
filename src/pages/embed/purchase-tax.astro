@@ -1,0 +1,10 @@
+---
+import EmbedLayout from '../../layouts/EmbedLayout.astro';
+import PurchaseTaxCard from '../../components/calcs/PurchaseTaxCard.astro';
+import type { TaxState } from '../../ui/calcs';
+
+const initial: TaxState = { price: 2_500_000, type: 'singleHome' };
+---
+<EmbedLayout title="מחשבון מס רכישה" fullPath="/calculators/purchase-tax/">
+  <PurchaseTaxCard initial={initial} />
+</EmbedLayout>

@@ -1,0 +1,61 @@
+---
+/** The purchase-tax calculator card. Used by /calculators/purchase-tax/ and the embeddable
+ * /embed/purchase-tax/ (other sites' iframes), so both always show the same numbers. */
+import AmountField from '../AmountField.astro';
+import Icon from '../Icon.astro';
+import { purchaseTaxBrackets } from '../../../lib/data';
+import { taxView, type TaxState } from '../../ui/calcs';
+import { hebrewDate } from '../../ui/dates';
+
+interface Props {
+  initial: TaxState;
+}
+const { initial } = Astro.props;
+const tables = { singleHome: purchaseTaxBrackets.singleHome, additionalHome: purchaseTaxBrackets.additionalHome };
+const v = taxView(initial, tables);
+---
+<div class="card calc-card" data-calc="purchase-tax">
+  <script type="application/json" data-calc-data set:html={JSON.stringify({ initial, tables })} />
+  <p class="visually-hidden" aria-live="polite" data-announce></p>
+  <div class="calc-card__fields">
+    <AmountField name="price" label="מחיר הדירה" value={initial.price} min={500_000} max={10_000_000} step={50_000} textMin={10_000} textMax={100_000_000} shorthand="balance" scale={['₪500K', '₪10M']} />
+    <fieldset class="field question question--inline">
+      <legend class="field__label" id="tax-type">סוג הדירה</legend>
+      <div class="chips" role="radiogroup" aria-labelledby="tax-type" data-chips="type">
+        <button type="button" class="chip" role="radio" aria-checked={initial.type === 'singleHome' ? 'true' : 'false'} data-answer="singleHome"><Icon name="check" class="chip__check" />דירה יחידה</button>
+        <button type="button" class="chip" role="radio" aria-checked={initial.type === 'additionalHome' ? 'true' : 'false'} data-answer="additionalHome"><Icon name="check" class="chip__check" />דירה נוספת</button>
+      </div>
+    </fieldset>
+  </div>
+  <div class="calc-card__out">
+    <div class="result">
+      <p class="result__label">מס רכישה משוער</p>
+      <p class="result__figure result__figure--neutral" data-out="total" data-count style={`--chars: ${v.out.total!.length}`}>{v.out.total}</p>
+    </div>
+    <dl class="kv" data-summary>
+      <div><dt>שיעור מס אפקטיבי</dt><dd data-out="effective">{v.out.effective}</dd></div>
+      <div><dt>מחיר כולל מס</dt><dd data-out="net">{v.out.net}</dd></div>
+    </dl>
+    <div class="table-wrap">
+      <table class="data-table data-table--stack">
+        <caption>מדרגות בתוקף מ־{hebrewDate(String(purchaseTaxBrackets.validFrom))}</caption>
+        <thead><tr><th scope="col">מדרגה</th><th scope="col" class="num">שיעור</th><th scope="col" class="num">חייב במס</th><th scope="col" class="num">מס</th></tr></thead>
+        <tbody data-rows="lines">
+          {v.rows!.lines!.map((cells) => <tr>{cells.map((c, i) => (i === 0 ? <th scope="row"><bdi class="num">{c}</bdi></th> : <td class="num" data-label={['', 'שיעור', 'חייב במס', 'מס'][i]}><bdi>{c}</bdi></td>))}</tr>)}
+        </tbody>
+      </table>
+    </div>
+    <p class="disclaimer">הערכה בלבד, ללא הקלות מיוחדות. <a href="/methodology/">איך חישבנו</a></p>
+  </div>
+</div>
+
+<script>
+  import { initCalc } from '../../scripts/calc';
+  import { taxView, type TaxState } from '../../ui/calcs';
+  import type { TaxBracket } from '../../../lib/mortgage';
+  const root = document.querySelector<HTMLElement>('[data-calc="purchase-tax"]');
+  if (root) {
+    const { initial, tables } = JSON.parse(root.querySelector('[data-calc-data]')!.textContent!) as { initial: TaxState; tables: Record<TaxState['type'], TaxBracket[]> };
+    initCalc(root, initial, (s) => taxView(s, tables));
+  }
+</script>

@@ -35,6 +35,7 @@ export async function allPages(): Promise<PageEntry[]> {
     { path: '/calculators/purchase-tax/', title: 'מחשבון מס רכישה', description: 'מס רכישה לפי מדרגות רשות המסים, לדירה יחידה ולדירה נוספת.', index: true, lastmod: datasets.purchaseTax.singleHome.brackets.lastUpdated, section: 'calculator' },
     { path: '/calculators/how-much-mortgage/', title: 'כמה משכנתא אפשר לקבל', description: 'מחיר דירה ומשכנתא מרביים לפי הכנסה, הון עצמי ומגבלות המימון.', index: true, lastmod: datasets.regulation.maxLtv.firstHome.lastUpdated, section: 'calculator' },
     { path: '/calculators/amortization/', title: 'לוח סילוקין: שפיצר מול קרן שווה', description: 'לוח סילוקין שנתי והשוואת ריבית בין שפיצר לקרן שווה.', index: true, lastmod: ratesUpdated, section: 'calculator' },
+    { path: '/calculators/embed/', title: 'מחשבון משכנתא לאתר שלכם', description: 'קוד הטמעה חינמי למחשבון מס רכישה ולמחשבון החזר חודשי, שמתעדכן לבד.', index: true, lastmod: '2026-12-04', section: 'calculator' },
     { path: '/ribit-mashkanta-hayom/', title: 'ריבית משכנתא היום', description: 'ריביות משכנתא ממוצעות לפי מסלול, מנתוני בנק ישראל.', index: true, lastmod: ratesUpdated, section: 'data' },
     { path: '/questions/', title: 'שאלות ותשובות על משכנתאות', description: 'תשובות ישירות לשאלות נפוצות, עם מספרים מחושבים, מקור ומחשבון.', index: true, lastmod: LAST, section: 'question' },
     ...questions.map((q) => ({ path: `/questions/${q.slug}/`, title: q.question, description: q.description, index: true, lastmod: q.updated, section: 'question' as const })),

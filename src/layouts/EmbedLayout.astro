@@ -1,0 +1,90 @@
+---
+/**
+ * Bare layout for calculators other sites embed in an iframe (/embed/<calc>/, snippet on /embed/).
+ * - No header/footer, no analytics (initAnalytics is never called here, so no beacon/GA/Clarity
+ *   runs inside someone else's page).
+ * - noindex + canonical to the full calculator page, so Google credits that page, not the iframe.
+ * - Links open in a new tab (<base target="_blank">): the host page stays where it is.
+ * - ?theme=light|dark forces a theme; otherwise it follows the visitor's system setting.
+ * - Posts its height to the parent ({ type: 'tachles-embed-height' }) so /embed.js can size the
+ *   iframe to fit, no inner scrollbar.
+ * framing is allowed for /embed/* only, in public/_headers.
+ */
+import '../styles/base.css';
+import '../styles/components.css';
+import '../styles/layout.css';
+import '../styles/calculator.css';
+import { SITE } from '../config/site';
+
+interface Props {
+  title: string;
+  /** Path of the full calculator page this embed credits and links to. */
+  fullPath: string;
+}
+const { title, fullPath } = Astro.props;
+const fullUrl = new URL(fullPath, SITE.url).href;
+---
+<!doctype html>
+<html lang={SITE.lang} dir={SITE.dir}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{`${title} | ${SITE.brand}`}</title>
+    <meta name="robots" content="noindex, follow" />
+    <link rel="canonical" href={fullUrl} />
+    <base target="_blank" />
+    <link rel="preload" href="/fonts/heebo-hebrew.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline>
+      try {
+        const t = new URLSearchParams(location.search).get('theme');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      } catch {}
+    </script>
+  </head>
+  <body class="embed">
+    <main id="main">
+      <slot />
+      <p class="embed__credit">
+        המחשבון מאת <a href={`${fullUrl}?utm_source=embed&utm_medium=iframe`} rel="noopener">{SITE.brand}</a>.
+        המידע כללי ואינו ייעוץ משכנתאות.
+      </p>
+    </main>
+    <script is:inline>
+      (function () {
+        if (window.parent === window) return;
+        var last = 0;
+        function send() {
+          var h = Math.ceil(document.documentElement.scrollHeight);
+          if (h === last) return;
+          last = h;
+          window.parent.postMessage({ type: 'tachles-embed-height', height: h, path: location.pathname }, '*');
+        }
+        if ('ResizeObserver' in window) new ResizeObserver(send).observe(document.body);
+        window.addEventListener('load', send);
+        send();
+      })();
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  body.embed {
+    /* base.css gives body min-height: 100dvh, which would stop the iframe from ever shrinking. */
+    min-height: 0;
+    margin: 0;
+    padding: 2px;
+  }
+  body.embed main {
+    padding: 0;
+  }
+  body.embed .calc-card {
+    margin: 0;
+  }
+  .embed__credit {
+    margin: var(--space-3) 0 0;
+    font-size: var(--text-xs);
+    color: var(--c-text-2);
+    text-align: center;
+  }
+</style>

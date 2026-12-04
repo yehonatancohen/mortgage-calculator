@@ -1,6 +1,6 @@
 ---
+import MonthlyPaymentCard from '../../components/calcs/MonthlyPaymentCard.astro';
 import CalculatorPage from '../../layouts/CalculatorPage.astro';
-import AmountField from '../../components/AmountField.astro';
 import { benchmarkRate, datasets } from '../../../lib/data';
 import { formatILS, formatPercent, payment } from '../../../lib/mortgage';
 import { monthlyView, type MonthlyState } from '../../ui/calcs';
@@ -37,29 +37,7 @@ const faq = [
   sources={[{ label: 'בנק ישראל: דוח חודשי על הלוואות לדיור', url: 'https://www.boi.org.il/roles/statistics/banking/housing_cred/monthly-report-on-housing-loans/' }]}
   next={{ href: '/', title: 'כבר יש לך משכנתא? בדוק מחזור', text: 'שלושה נתונים, ותראו מיד כמה אפשר לחסוך.' }}
 >
-  <div class="card calc-card" data-calc="monthly-payment">
-    <script type="application/json" data-calc-data set:html={JSON.stringify({ initial })} />
-    <p class="visually-hidden" aria-live="polite" data-announce></p>
-    <div class="calc-card__fields">
-      <AmountField name="loan" label="סכום המשכנתא" value={initial.loan} min={100_000} max={5_000_000} step={10_000} textMax={30_000_000} shorthand="balance" scale={['₪100K', '₪5M']} />
-      <AmountField name="rate" label="ריבית שנתית" value={initial.rate} min={1} max={10} step={0.05} textMin={0.1} textMax={20} unit="none" suffix="%" decimals={2} scale={['1%', '10%']} />
-      <AmountField name="years" label="תקופה" value={initial.years} min={4} max={30} step={1} sliderOnly suffix="שנים" scale={['4', '30']} />
-    </div>
-    <div class="calc-card__out">
-      <div class="result">
-        <p class="result__label">החזר חודשי (שפיצר)</p>
-        <p class="result__figure result__figure--neutral" data-out="payment" data-count style={`--chars: ${v.out.payment!.length}`}>{v.out.payment}</p>
-      </div>
-      <dl class="kv" data-summary>
-        <div><dt>סך הריבית</dt><dd data-out="interest">{v.out.interest}</dd></div>
-        <div><dt>סך כל התשלומים</dt><dd data-out="total">{v.out.total}</dd></div>
-        <div><dt>קרן שווה: החזר ראשון</dt><dd data-out="ksFirst">{v.out.ksFirst}</dd></div>
-        <div><dt>קרן שווה: החזר אחרון</dt><dd data-out="ksLast">{v.out.ksLast}</dd></div>
-        <div><dt>קרן שווה חוסכת בריבית</dt><dd data-out="ksSaving">{v.out.ksSaving}</dd></div>
-      </dl>
-      <p class="disclaimer">הערכה בלבד, ללא הצמדה למדד. <a href="/methodology/">איך חישבנו</a></p>
-    </div>
-  </div>
+  <MonthlyPaymentCard initial={initial} />
 
   <Fragment slot="example">
     <p>החזר חודשי בשפיצר בריבית {formatPercent(rate / 100)}, לפי סכום ותקופה:</p>
@@ -81,12 +59,3 @@ const faq = [
   </Fragment>
 </CalculatorPage>
 
-<script>
-  import { initCalc } from '../../scripts/calc';
-  import { monthlyView, type MonthlyState } from '../../ui/calcs';
-  const root = document.querySelector<HTMLElement>('[data-calc="monthly-payment"]');
-  if (root) {
-    const { initial } = JSON.parse(root.querySelector('[data-calc-data]')!.textContent!) as { initial: MonthlyState };
-    initCalc(root, initial, monthlyView);
-  }
-</script>
