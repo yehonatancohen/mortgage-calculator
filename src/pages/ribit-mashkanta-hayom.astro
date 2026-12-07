@@ -6,6 +6,7 @@ import { benchmarkRate, datasets, ratesHistory } from '../../lib/data';
 import { formatPercent, formatNumber, payment, formatILS } from '../../lib/mortgage';
 import { datasetLd, faqLd } from '../seo/schema';
 import { hebrewMonth } from '../ui/dates';
+import { SITE } from '../config/site';
 
 const r = datasets.rates;
 const period = hebrewMonth(String(r.period.value));
@@ -53,6 +54,12 @@ const faq = [
   { q: 'איך מחושב "תמהיל טיפוסי לא צמוד"?', a: `כממוצע משוקלל של שלושה מסלולים לא צמודים: פריים (${formatPercent(mix.prime!, 0)}), קבועה לא צמודה (${formatPercent(mix.fixedUnlinked!, 0)}) ומשתנה כל 5 שנים לא צמודה (${formatPercent(mix.variableUnlinked5y!, 0)}). זו נקודת הייחוס של מחשבון המחזור, והיא ההנחה שלנו ולא נתון רשמי של בנק ישראל.` },
   { q: 'למה הריבית שהציעו לי שונה?', a: 'הממוצע משקף את כל ההלוואות החדשות. הריבית האישית תלויה בשיעור המימון, ביחס ההחזר להכנסה, בתקופה ובתמהיל.' },
 ];
+/* Ready-to-quote sentence for the press section, built from the same numbers as the tables. */
+const moved = (d: number, vs: string) => {
+  const n = formatNumber(Math.abs(Math.round(d * 100) / 100), 2);
+  return Math.round(d * 100) === 0 ? `ללא שינוי לעומת ${vs}` : `${d < 0 ? 'ירידה' : 'עלייה'} של ${n} נקודות אחוז לעומת ${vs}`;
+};
+const quote = `ב${period} עמדה הריבית הממוצעת במשכנתאות חדשות במסלול קבועה לא צמודה על ${formatPercent(fixedRow!.now / 100)}: ${moved(fixedRow!.dPrev, hebrewMonth(fixedRow!.prev.period))}, ו${moved(fixedRow!.dYear, hebrewMonth(fixedRow!.yearAgo.period))}. בתמהיל טיפוסי לא צמוד הריבית הממוצעת היא כ־${formatPercent(bench)}.`;
 const jsonLd = [
   datasetLd({
     name: `ריביות משכנתא ממוצעות לפי מסלול, ${period}`,
@@ -170,6 +177,14 @@ const jsonLd = [
     <li>לפני לקיחת משכנתא: <a href="/calculators/monthly-payment/">חשבו את ההחזר החודשי</a> ו<a href="/calculators/how-much-mortgage/">כמה משכנתא אפשר לקבל</a>.</li>
     <li>שאלות ותשובות: <a href="/questions/ribit-mashkanta-memutza/">מה הריבית הממוצעת היום</a>.</li>
   </ul>
+
+  <h2 id="letzitut">לעיתונאים ולאתרים: אפשר לצטט</h2>
+  <p>מותר להשתמש בנתונים ובתרשים בכתבות, בבלוגים ובאתרים, בתנאי שמציינים את המקור עם קישור לעמוד הזה. הנתונים מתעדכנים כל חודש, אחרי שבנק ישראל מפרסם חודש חדש.</p>
+  <blockquote class="quote-box">
+    <p>{quote}</p>
+    <footer>מקור: <a href={`${SITE.url}${path}`}>תכל'ס משכנתא</a>, לפי נתוני בנק ישראל.</footer>
+  </blockquote>
+  <p><a href="/data/ribit-mashkanta.csv" download>הורדת הנתונים כקובץ CSV</a> (נפתח באקסל): הריבית החודשית בקבועה לא צמודה ובקבועה צמודה מאז {hebrewMonth(first.period)}, והממוצע לפי מסלול ל{period}.</p>
 
   <h2>שאלות נפוצות</h2>
   <div class="faq">
