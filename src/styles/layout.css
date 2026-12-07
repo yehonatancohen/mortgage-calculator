@@ -933,3 +933,33 @@ aside.side > h2 {
 }
 .quote-box p { margin: 0 0 var(--space-2); }
 .quote-box footer { font-size: var(--text-sm); color: var(--c-text-2); }
+
+/* Rates page: headline numbers strip and the "is my offer good?" check */
+.rate-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: var(--space-3);
+  margin: 0 0 var(--space-2);
+}
+.rate-strip > div {
+  border: 1px solid var(--c-border-strong);
+  border-radius: 10px;
+  padding: var(--space-3);
+  background: var(--c-surface);
+}
+.rate-strip dt { font-size: var(--text-sm); color: var(--c-text-2); }
+.rate-strip dd { margin: 2px 0; font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rate-strip small { font-size: var(--text-xs); color: var(--c-text-2); }
+.rate-strip__note { font-size: var(--text-sm); color: var(--c-text-2); margin: 0 0 var(--space-4); }
+.offer-check {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--c-border-strong);
+  border-radius: 10px;
+  background: var(--c-surface);
+}
+.offer-check label { display: grid; gap: 4px; font-size: var(--text-sm); }
+.offer-check select, .offer-check input { font: inherit; padding: 8px; border: 1px solid var(--c-border-strong); border-radius: 8px; background: var(--c-bg); color: var(--c-text); }
+.offer-check__out { grid-column: 1 / -1; margin: 0; font-weight: 600; }

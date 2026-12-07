@@ -11,7 +11,7 @@ import { SITE } from '../config/site';
 const r = datasets.rates;
 const period = hebrewMonth(String(r.period.value));
 const tracks = Object.entries(r.tracks) as [string, { label: string; value: number; lastUpdated: string; source: string }][];
-const updated = tracks.reduce((m, [, t]) => (t.lastUpdated > m ? t.lastUpdated : m), '0000-00-00');
+const updated = [...tracks.map(([, t]) => t.lastUpdated), r.policyRate.lastUpdated].reduce((m, d) => (d > m ? d : m), '0000-00-00');
 const bench = benchmarkRate();
 const path = '/ribit-mashkanta-hayom/';
 
@@ -47,7 +47,23 @@ const gridYs = Array.from({ length: yMax - yMin + 1 }, (_, i) => yMin + i);
 const yearTicks = fu.map((pt, i) => ({ i, pt })).filter(({ pt }) => pt.period.endsWith('-01'));
 const first = fu[0]!;
 const mix = datasets.assumptions.benchmarkMix.value as Record<string, number>;
+
+/* Headline numbers: the BOI policy rate and prime (policy + 1.5 points), next to the averages. */
+const policy = r.policyRate;
+const primeRate = Math.round((policy.value + 1.5) * 100) / 100;
+const shortDate = (iso: string) => iso.split('-').reverse().join('/');
+
+/* "Was I offered a good rate?": the gap from this month's average, in points and in shekels a
+   month on ₪1M over 25 years. The worked example sits 0.2 points under the fixed-unlinked average. */
+const exRate = Math.round((fixedRow!.now - 0.2) * 10) / 10;
+const exGap = fixedRow!.now - exRate;
+const exSaving = payment(1_000_000, fixedRow!.now / 100, 300) - payment(1_000_000, exRate / 100, 300);
+const checkerTracks = tracks.map(([id, t]) => ({ id, label: t.label, avg: t.value }));
+const offerAnswer = `השוו אותה לממוצע של אותו מסלול. לדוגמה, ב${period} הממוצע בקבועה לא צמודה היה ${formatPercent(fixedRow!.now / 100)}, אז הצעה של ${formatPercent(exRate / 100)} נמוכה ממנו ב־${formatNumber(Math.round(exGap * 100) / 100, 2)} נקודות אחוז. על משכנתא של מיליון ₪ ל־25 שנה זה הפרש של כ־${formatILS(Math.round(exSaving))} בחודש. הממוצע הוא נקודת השוואה בלבד: הריבית האישית תלויה בשיעור המימון, ביחס ההחזר ובתקופה.`;
+
 const faq = [
+  { q: 'הציעו לי ריבית, איך יודעים אם היא טובה?', a: offerAnswer },
+  { q: 'מה ריבית בנק ישראל והפריים היום?', a: `ריבית בנק ישראל היא ${formatPercent(policy.value / 100)} (החלטה מ־${shortDate(policy.decided)}), והפריים היא ${formatPercent(primeRate / 100)}: ריבית בנק ישראל ועוד 1.5 נקודות אחוז. ההחלטה הבאה צפויה ב־${shortDate(policy.nextDecision)}.` },
   { q: 'מה ריבית המשכנתא הממוצעת היום?', a: `לפי נתוני ${period}, הריבית הממוצעת לתמהיל טיפוסי לא צמוד היא כ־${formatPercent(bench)}. הריבית שתקבלו תלויה בפרופיל שלכם, בתמהיל ובבנק.` },
   { q: 'מאיפה הנתונים?', a: 'מהפרסום החודשי של בנק ישראל על ריביות ממוצעות בהלוואות חדשות לדיור. אנחנו מעדכנים את הטבלה כשמתפרסם חודש חדש.' },
   { q: 'האם הריבית עולה או יורדת?', a: `הריבית הממוצעת בקבועה לא צמודה ${fixedRow!.dPrev === 0 ? 'לא השתנתה' : fixedRow!.dPrev < 0 ? 'ירדה' : 'עלתה'} ב־${formatNumber(Math.abs(Math.round(fixedRow!.dPrev * 100) / 100), 2)} נקודות אחוז בין ${hebrewMonth(fixedRow!.prev.period)} ל${period}, ו${fixedRow!.dYear === 0 ? 'לא השתנתה' : fixedRow!.dYear < 0 ? 'ירדה' : 'עלתה'} ב־${formatNumber(Math.abs(Math.round(fixedRow!.dYear * 100) / 100), 2)} נקודות לעומת ${hebrewMonth(fixedRow!.yearAgo.period)}.` },
@@ -75,11 +91,12 @@ const jsonLd = [
 ---
 <ProsePage
   title="ריבית משכנתא היום"
-  metaTitle={`ריבית משכנתא היום: ממוצעים לפי מסלול`}
-  description={`ריבית משכנתא ממוצעת לפי מסלול: פריים, קבועה צמודה ולא צמודה, משתנה. נתוני בנק ישראל ל${period}.`}
+  metaTitle={`ריבית משכנתא היום: ממוצע לפי מסלול, פריים וריבית בנק ישראל (${period})`}
+  description={`ריבית משכנתא ממוצעת לפי מסלול (נתוני בנק ישראל ל${period}), ריבית בנק ישראל ${formatPercent(policy.value / 100)} ופריים ${formatPercent(primeRate / 100)}. ובדיקה מהירה: הריבית שהציעו לכם מעל או מתחת לממוצע?`}
   answer={`לפי נתוני ${period}, ריבית ממוצעת לתמהיל טיפוסי לא צמוד היא כ־${formatPercent(bench)}. הריבית הממוצעת בקבועה לא צמודה, ${formatPercent(fixedRow!.now / 100)}, ${fixedRow!.dPrev === 0 ? 'ללא שינוי' : fixedRow!.dPrev < 0 ? 'נמוכה' : 'גבוהה'}${fixedRow!.dPrev === 0 ? '' : ` ב־${formatNumber(Math.abs(Math.round(fixedRow!.dPrev * 100) / 100), 2)} נקודות מחודש קודם`} ו${fixedRow!.dYear < 0 ? 'נמוכה' : 'גבוהה'} ב־${formatNumber(Math.abs(Math.round(fixedRow!.dYear * 100) / 100), 2)} נקודות משנה קודמת.`}
   sources={[
     { label: 'בנק ישראל: דוח חודשי על הלוואות לדיור', url: r.tracks.prime.source },
+    { label: `בנק ישראל: החלטת הריבית מ־${shortDate(policy.decided)}`, url: policy.source },
     { label: 'בנק ישראל: ריביות משכנתא (נתונים היסטוריים)', url: 'https://www.boi.org.il/information/interestrates/mortgage/' },
     { label: 'בנק ישראל: ממשק הנתונים הסטטיסטיים (SDMX), סדרות BIR_MRTG_99', url: 'https://edge.boi.org.il/' },
   ]}
@@ -89,6 +106,14 @@ const jsonLd = [
   updated={updated}
   jsonLd={jsonLd}
 >
+  <dl class="rate-strip">
+    <div><dt>ריבית בנק ישראל</dt><dd><bdi>{formatPercent(policy.value / 100)}</bdi></dd><small>החלטה מ־{shortDate(policy.decided)}</small></div>
+    <div><dt>ריבית הפריים</dt><dd><bdi>{formatPercent(primeRate / 100)}</bdi></dd><small>בנק ישראל + 1.5</small></div>
+    <div><dt>קבועה לא צמודה, ממוצע</dt><dd><bdi>{formatPercent(fixedRow!.now / 100)}</bdi></dd><small>{period}</small></div>
+    <div><dt>תמהיל טיפוסי לא צמוד</dt><dd><bdi>{formatPercent(bench)}</bdi></dd><small>{period}</small></div>
+  </dl>
+  <p class="rate-strip__note">החלטת הריבית הבאה של בנק ישראל: {shortDate(policy.nextDecision)}.</p>
+
   <div class="table-wrap">
     <table class="data-table data-table--stack">
       <caption>ריבית שנתית ממוצעת בהלוואות חדשות, {period}. מסלולים צמודים: ריבית ריאלית, לפני הצמדה.</caption>
@@ -101,6 +126,18 @@ const jsonLd = [
       </tbody>
     </table>
   </div>
+
+  <h2 id="bdika">הציעו לכם ריבית? ככה בודקים אם היא טובה</h2>
+  <p>{offerAnswer}</p>
+  <form class="offer-check" data-offer-check data-tracks={JSON.stringify(checkerTracks)}>
+    <label>מסלול
+      <select name="track">{checkerTracks.map((t) => <option value={t.id} selected={t.id === 'fixedUnlinked'}>{t.label}</option>)}</select>
+    </label>
+    <label>הריבית שהציעו לכם (%)
+      <input name="rate" type="number" inputmode="decimal" step="0.01" min="0" max="20" placeholder={String(exRate)} />
+    </label>
+    <p class="offer-check__out" aria-live="polite" data-out>הקלידו ריבית כדי להשוות לממוצע של {period}.</p>
+  </form>
 
   <h2>איך לקרוא את הטבלה</h2>
   <p>כל שורה היא ממוצע של ההלוואות החדשות שניתנו באותו חודש במסלול הזה. התמהיל הטיפוסי משקלל פריים, קבועה לא צמודה ומשתנה לא צמודה, והוא הבסיס להשוואה במחשבון המחזור. הוא חישוב פנימי שלנו ולא נתון רשמי של בנק ישראל, ולא "הריבית הממוצעת בישראל".</p>
@@ -191,3 +228,27 @@ const jsonLd = [
     {faq.map((f) => <details><summary>{f.q}<Icon name="chevron-down" /></summary><div><p>{f.a}</p></div></details>)}
   </div>
 </ProsePage>
+
+<script>
+  import { formatILS, formatPercent, payment } from '../../lib/mortgage';
+  // Compares an offered rate with this month's average for the same track (data-tracks), in points
+  // and in shekels a month on ₪1M over 25 years. Runs in the browser only; nothing is sent.
+  const form = document.querySelector<HTMLFormElement>('[data-offer-check]');
+  if (form) {
+    const tracks = JSON.parse(form.dataset.tracks ?? '[]') as { id: string; label: string; avg: number }[];
+    const out = form.querySelector<HTMLElement>('[data-out]')!;
+    const initial = out.textContent;
+    const update = () => {
+      const t = tracks.find((x) => x.id === (form.querySelector('select')?.value ?? ''));
+      const rate = Number(form.querySelector<HTMLInputElement>('input[name=rate]')!.value);
+      if (!t || !rate || rate <= 0 || rate > 20) { out.textContent = initial; return; }
+      const gap = Math.round((rate - t.avg) * 100) / 100;
+      const perMonth = Math.round(Math.abs(payment(1_000_000, rate / 100, 300) - payment(1_000_000, t.avg / 100, 300)));
+      out.textContent = gap === 0
+        ? `בדיוק כמו הממוצע של ${t.label} (${formatPercent(t.avg / 100)}).`
+        : `${formatPercent(rate / 100)} ${gap < 0 ? 'נמוכה' : 'גבוהה'} ב־${Math.abs(gap).toFixed(2)} נקודות אחוז מהממוצע של ${t.label} (${formatPercent(t.avg / 100)}). על מיליון ₪ ל־25 שנה זה כ־${formatILS(perMonth)} בחודש ${gap < 0 ? 'פחות' : 'יותר'} מהממוצע.`;
+    };
+    form.addEventListener('input', update);
+    form.addEventListener('submit', (e) => e.preventDefault());
+  }
+</script>

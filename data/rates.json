@@ -6,6 +6,16 @@
     "lastUpdated": "2026-12-03",
     "note": "Month the figures describe (October 2026). Read from Supervisor of Banks monthly Excel tables n11a.xls, n11b.xls, n140.xls (published 11/11/2026; dy261031.xlsx was not yet uploaded on boi.org.il as of 03/12/2026)."
   },
+  "policyRate": {
+    "label": "ריבית בנק ישראל",
+    "value": 3.25,
+    "unit": "percent",
+    "decided": "2026-11-23",
+    "nextDecision": "2027-01-04",
+    "source": "https://boi.org.il/publications/pressreleases/23-11-26/",
+    "lastUpdated": "2026-12-07",
+    "note": "Monetary Committee decision of 23/11/2026: rate left unchanged at 3.25%. Next decision announced for 04.01.2027. Prime = this + 1.5 points (Israeli banking convention)."
+  },
   "tracks": {
     "prime": {
       "label": "מסלול פריים",
@@ -91,7 +101,7 @@
     },
     "2020to2022": {
       "value": [
-        3.0,
+        3,
         4.2
       ],
       "unit": "percent",
