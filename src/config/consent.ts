@@ -3,7 +3,7 @@
  * so bump it whenever the wording changes. Have a lawyer review before launch.
  */
 export const CONSENT = {
-  version: '2026-12-04',
+  version: '2026-12-07',
   contact: 'אני מאשר/ת שיועץ משכנתאות עצמאי אחד יחזור אליי בטלפון לגבי הבדיקה.',
   marketing: 'אשמח לקבל עדכונים על ריביות ומחזור (אפשר לבטל בכל עת).',
   alert: 'נשלח לך הודעה כשמחזור יהיה משתלם לך. אפשר לבטל בכל עת.',
