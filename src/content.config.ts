@@ -10,6 +10,7 @@ const guides = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/guides' }),
   schema: z.object({
     title: z.string(),
+    metaTitle: z.string().optional(),
     description: z.string(),
     /** One or two sentences that answer the query directly (shown under the H1). */
     answer: z.string(),

@@ -144,6 +144,36 @@ describe('server recompute & Hebrew lead formatting', () => {
     expect(Number((c!.results as { loanAtMaxPrice: number }).loanAtMaxPrice)).toBeGreaterThan(0);
     expect(computeBuyer({ netIncome: 22_000, obligations: 0, equity: 600_000, years: 25, buyerType: 'castle' }, true, 'now')).toBeNull();
   });
+  it('recomputes offer-comparison leads on the server and formats Hebrew summary lines', () => {
+    const offerLead = computeBuyer(
+      {
+        source: 'offerCompare',
+        inflation: 2.5,
+        a: [
+          { type: 'prime', amount: 400_000, rate: 4.25, years: 25 },
+          { type: 'fixedUnlinked', amount: 800_000, rate: 4.85, years: 25 },
+        ],
+        b: [
+          { type: 'prime', amount: 400_000, rate: 4.25, years: 25 },
+          { type: 'fixedLinked', amount: 800_000, rate: 3.4, years: 25 },
+        ],
+      },
+      false,
+      'now',
+    );
+    expect(offerLead).not.toBeNull();
+    expect(offerLead!.tier).toBe('A');
+    const map = Object.fromEntries(offerLead!.lines);
+    expect(map['סוג פנייה']).toBe('השוואת הצעות משכנתא');
+    expect(map['הצעה א — מסלולים']).toContain('פריים');
+    expect(map['הצעה א — מסלולים']).toContain('קבועה לא צמודה');
+    expect(map['הצעה ב — מסלולים']).toContain('קבועה צמודה');
+    expect(map['פער בסך התשלומים']).toContain('זולה ב־');
+    expect(formatStoredLeadLines('buyer', offerLead!.inputs, offerLead!.results)).toEqual(offerLead!.lines);
+
+    expect(computeBuyer({ source: 'offerCompare', a: [], b: [] }, false, 'now')).toBeNull();
+    expect(computeBuyer({ source: 'offerCompare', a: [{ type: 'bogus', amount: 500_000, rate: 4.5, years: 20 }], b: [] }, false, 'now')).toBeNull();
+  });
 });
 
 describe('advisor notifications & multi-advisor trial quotas', () => {

@@ -4,7 +4,21 @@
  */
 import { scoring } from '../../config/scoring';
 import { limits, refinanceAssumptions, benchmarkRate } from '../../lib/data';
-import { affordability, formatILS, formatPercent, isValidILMobile, refinanceSavings, toE164IL, type RefinanceResult } from '../../lib/mortgage';
+import {
+  affordability,
+  evaluateOffer,
+  formatILS,
+  formatPercent,
+  isValidILMobile,
+  OFFER_TRACK_LABELS,
+  refinanceSavings,
+  toE164IL,
+  validTrack,
+  type OfferResult,
+  type OfferTrack,
+  type OfferTrackType,
+  type RefinanceResult,
+} from '../../lib/mortgage';
 import { scoreRefinanceLead, tierBuyerLead } from '../../lib/scoring/score';
 import { toRefinanceInput, type RefiState, type TrackState } from '../ui/refinanceView';
 import { CONSENT } from '../config/consent';
@@ -151,6 +165,35 @@ function cleanTracks(v: unknown): TrackState[] | undefined {
   return out;
 }
 
+const OFFER_TRACK_TYPES = ['prime', 'fixedUnlinked', 'fixedLinked', 'variableUnlinked', 'variableLinked'] as const;
+
+function cleanOfferTracks(v: unknown): OfferTrack[] {
+  if (!Array.isArray(v)) return [];
+  const out: OfferTrack[] = [];
+  for (const item of v.slice(0, MAX_TRACKS)) {
+    const t = (item ?? {}) as Record<string, unknown>;
+    const type = oneOf(t.type, OFFER_TRACK_TYPES) as OfferTrackType | undefined;
+    const amount = num(t.amount, 1, 20_000_000);
+    const rate = num(t.rate, 0.1, 20);
+    const years = num(t.years, 1, 40);
+    if (!type || amount === null || rate === null || years === null) continue;
+    const candidate: OfferTrack = { type, amount: Math.round(amount), rate, years: Math.round(years) };
+    if (validTrack(candidate)) out.push(candidate);
+  }
+  return out;
+}
+
+function formatOfferSummary(res: Partial<OfferResult>): string {
+  const amount = Math.round(Number(res.amount ?? 0));
+  const first = Math.round(Number(res.firstPayment ?? 0));
+  const total = Math.round(Number(res.totalPaid ?? 0));
+  return `${formatILS(amount)} · החזר ראשון ${formatILS(first)} · סך תשלומים ${formatILS(total)}`;
+}
+
+function formatOfferTracksText(tracks: OfferTrack[]): string {
+  return tracks.map((t) => `${OFFER_TRACK_LABELS[t.type]} ${formatILS(t.amount)} ב־${t.rate}% (${t.years} שנים)`).join(' · ');
+}
+
 /**
  * Formats stored `inputs_json` + `results_json` into Hebrew label/value rows.
  * Shared across live intake (`computeRefinance`/`computeBuyer`), manual `/admin/` delivery,
@@ -162,6 +205,32 @@ export function formatStoredLeadLines(
   results: Record<string, unknown>,
 ): [string, string][] {
   if (kind === 'buyer') {
+    if (inputs.source === 'offerCompare') {
+      const aTracks = cleanOfferTracks(inputs.a);
+      const bTracks = cleanOfferTracks(inputs.b);
+      const resA = (results.a ?? {}) as Partial<OfferResult>;
+      const resB = (results.b ?? {}) as Partial<OfferResult>;
+      const inflation = Number(inputs.inflation ?? results.inflation ?? 2);
+      const lines: [string, string][] = [['סוג פנייה', 'השוואת הצעות משכנתא']];
+      if (aTracks.length > 0 && Number(resA.amount ?? 0) > 0) {
+        lines.push(['הצעה א — סיכום', formatOfferSummary(resA)]);
+        lines.push(['הצעה א — מסלולים', formatOfferTracksText(aTracks)]);
+      }
+      if (bTracks.length > 0 && Number(resB.amount ?? 0) > 0) {
+        lines.push(['הצעה ב — סיכום', formatOfferSummary(resB)]);
+        lines.push(['הצעה ב — מסלולים', formatOfferTracksText(bTracks)]);
+      }
+      lines.push(['הנחת אינפלציה בחישוב', `${inflation}%`]);
+      if (Number(resA.amount ?? 0) > 0 && Number(resB.amount ?? 0) > 0) {
+        const totalA = Number(resA.totalPaid ?? 0);
+        const totalB = Number(resB.totalPaid ?? 0);
+        const cheaper = totalA <= totalB ? 'הצעה א' : 'הצעה ב';
+        const gap = Math.round(Math.abs(totalA - totalB));
+        lines.push(['פער בסך התשלומים', `${cheaper} זולה ב־${formatILS(gap)}`]);
+      }
+      return lines;
+    }
+
     const netIncome = Number(inputs.netIncome ?? 0);
     const obligations = Number(inputs.obligations ?? 0);
     const equity = Number(inputs.equity ?? 0);
@@ -259,6 +328,22 @@ export function computeRefinance(raw: Record<string, unknown>, phoneVerified: bo
 }
 
 export function computeBuyer(raw: Record<string, unknown>, phoneVerified: boolean, timing: string): Computed | null {
+  if (raw.source === 'offerCompare') {
+    const a = cleanOfferTracks(raw.a);
+    const b = cleanOfferTracks(raw.b);
+    if (a.length === 0 && b.length === 0) return null;
+    const inflation = num(raw.inflation, 0, 10) ?? 2;
+    const resA = evaluateOffer(a, inflation);
+    const resB = evaluateOffer(b, inflation);
+    const loan = Math.max(resA.amount, resB.amount);
+    if (loan <= 0) return null;
+    const t = tierBuyerLead({ loan, phoneVerified, timing }, scoring);
+    const inputs: Record<string, unknown> = { source: 'offerCompare', a, b, inflation };
+    const resultsRecord: Record<string, unknown> = { a: resA, b: resB, inflation };
+    const lines = formatStoredLeadLines('buyer', inputs, resultsRecord);
+    return { inputs, results: resultsRecord, score: null, scoreDetail: t, tier: t.tier, lines };
+  }
+
   const netIncome = num(raw.netIncome, 1_000, 1_000_000);
   const obligations = num(raw.obligations, 0, 1_000_000);
   const equity = num(raw.equity, 0, 50_000_000);

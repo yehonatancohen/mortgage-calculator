@@ -880,6 +880,9 @@
 .offer-compare__infl { display: grid; gap: 4px; max-width: 22rem; margin: var(--space-4) 0; font-size: var(--text-sm); }
 .offer-compare__verdict { font-weight: 700; margin: var(--space-3) 0; }
 .offer-compare__share { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-3); }
+.offer-compare__cta { margin: var(--space-4) 0 var(--space-3); }
+.offer-compare__lead { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--c-border-strong); }
+.offer-compare__lead[hidden] { display: none; }
 @media (max-width: 520px) {
   .offer-row { grid-template-columns: 1fr 1fr; }
   .offer-row__del { justify-self: start; }

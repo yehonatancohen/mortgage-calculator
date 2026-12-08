@@ -137,6 +137,10 @@ const jsonLd = [
       <input name="rate" type="number" inputmode="decimal" step="0.01" min="0" max="20" placeholder={String(exRate)} />
     </label>
     <p class="offer-check__out" aria-live="polite" data-out>הקלידו ריבית כדי להשוות לממוצע של {period}.</p>
+    <div class="offer-check__actions" data-actions hidden>
+      <a class="btn btn--primary" data-compare-link href="/calculators/offer-compare/">השוו את כל ההצעה שלכם ובדקו אם אפשר להוזיל</a>
+      <a class="btn btn--secondary" data-refi-link href="/">משכנתא קיימת? בדקו חיסכון במחזור</a>
+    </div>
   </form>
 
   <h2>איך לקרוא את הטבלה</h2>
@@ -236,17 +240,28 @@ const jsonLd = [
   const form = document.querySelector<HTMLFormElement>('[data-offer-check]');
   if (form) {
     const tracks = JSON.parse(form.dataset.tracks ?? '[]') as { id: string; label: string; avg: number }[];
+    const trackIdx: Record<string, number> = { prime: 0, fixedUnlinked: 1, fixedLinked: 2, variableUnlinked5y: 3, variableLinked5y: 4 };
     const out = form.querySelector<HTMLElement>('[data-out]')!;
+    const actions = form.querySelector<HTMLElement>('[data-actions]')!;
+    const compareLink = form.querySelector<HTMLAnchorElement>('[data-compare-link]')!;
     const initial = out.textContent;
     const update = () => {
       const t = tracks.find((x) => x.id === (form.querySelector('select')?.value ?? ''));
       const rate = Number(form.querySelector<HTMLInputElement>('input[name=rate]')!.value);
-      if (!t || !rate || rate <= 0 || rate > 20) { out.textContent = initial; return; }
+      if (!t || !rate || rate <= 0 || rate > 20) {
+        out.textContent = initial;
+        actions.hidden = true;
+        return;
+      }
       const gap = Math.round((rate - t.avg) * 100) / 100;
       const perMonth = Math.round(Math.abs(payment(1_000_000, rate / 100, 300) - payment(1_000_000, t.avg / 100, 300)));
       out.textContent = gap === 0
         ? `בדיוק כמו הממוצע של ${t.label} (${formatPercent(t.avg / 100)}).`
         : `${formatPercent(rate / 100)} ${gap < 0 ? 'נמוכה' : 'גבוהה'} ב־${Math.abs(gap).toFixed(2)} נקודות אחוז מהממוצע של ${t.label} (${formatPercent(t.avg / 100)}). על מיליון ₪ ל־25 שנה זה כ־${formatILS(perMonth)} בחודש ${gap < 0 ? 'פחות' : 'יותר'} מהממוצע.`;
+      const ti = trackIdx[t.id] ?? 1;
+      compareLink.href = `/calculators/offer-compare/#a=${ti}-1000000-${rate}-25;b=${ti}-1000000-${t.avg}-25;i=2`;
+      compareLink.textContent = gap > 0 ? 'הריבית מעל הממוצע — השוו את כל ההצעה ובדקו הוזלה' : 'הזינו את כל המסלולים בהצעה להשוואה מלאה';
+      actions.hidden = false;
     };
     form.addEventListener('input', update);
     form.addEventListener('submit', (e) => e.preventDefault());

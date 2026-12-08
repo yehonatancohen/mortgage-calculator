@@ -10,14 +10,17 @@ import { INTEGRATIONS } from '../../config/site';
 
 interface Props {
   kind: 'refinance' | 'buyer';
+  title?: string;
+  promises?: string[];
 }
-const { kind } = Astro.props;
+const { kind, title: customTitle, promises: customPromises } = Astro.props;
 const id = `lead-${kind}`;
-const title = kind === 'refinance' ? 'בדיקה חינם מול יועץ משכנתאות' : 'בדיקת משכנתא חינם מול יועץ';
+const title = customTitle ?? (kind === 'refinance' ? 'בדיקה חינם מול יועץ משכנתאות' : 'בדיקת משכנתא חינם מול יועץ');
 const promises =
-  kind === 'refinance'
+  customPromises ??
+  (kind === 'refinance'
     ? ['דוח מפורט על המשכנתא שלך', 'שיחה עם יועץ משכנתאות עצמאי אחד, בלי התחייבות', 'המספר שלך לא נמכר לאף גורם אחר']
-    : ['בדיקה של כמה משכנתא תוכל/י לקבל בפועל', 'שיחה עם יועץ משכנתאות עצמאי אחד, בלי התחייבות', 'המספר שלך לא נמכר לאף גורם אחר'];
+    : ['בדיקה של כמה משכנתא תוכל/י לקבל בפועל', 'שיחה עם יועץ משכנתאות עצמאי אחד, בלי התחייבות', 'המספר שלך לא נמכר לאף גורם אחר']);
 /** Questions worth asking any advisor, ours included: the top complaints about advisors are price, side payments and refunds. */
 const askAdvisor = [
   'כמה עולה הליווי, ומה כלול בו? בקשו את המחיר בכתב לפני שמתחילים.',

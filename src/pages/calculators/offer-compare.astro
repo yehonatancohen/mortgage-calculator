@@ -5,6 +5,7 @@
  * The comparison lives in the URL hash so it can be shared; nothing is sent to a server.
  */
 import CalculatorPage from '../../layouts/CalculatorPage.astro';
+import LeadGate from '../../components/lead/LeadGate.astro';
 import { datasets } from '../../../lib/data';
 import { evaluateOffer, formatILS, formatPercent, OFFER_TRACK_LABELS, type OfferTrack, type OfferTrackType } from '../../../lib/mortgage';
 import { hebrewMonth } from '../../ui/dates';
@@ -87,7 +88,21 @@ const typeOptions = Object.entries(OFFER_TRACK_LABELS) as [OfferTrackType, strin
       <button type="button" class="btn btn--secondary" data-copy>העתקת קישור להשוואה</button>
       <a class="btn btn--secondary" data-wa target="_blank" rel="noopener">שליחה בוואטסאפ</a>
     </div>
+    <div class="offer-compare__cta">
+      <button type="button" class="btn btn--primary" data-open-lead>לבדיקה חינם מול יועץ: האם אפשר לשפר את ההצעות?</button>
+    </div>
     <p class="disclaimer">הערכה בלבד: פריים ומשתנה נשארים כמו היום, ואינפלציה קבועה. המידע כללי ואינו ייעוץ משכנתאות. <a href="/methodology/">איך חישבנו</a></p>
+    <div class="offer-compare__lead" data-offer-lead hidden>
+      <LeadGate
+        kind="buyer"
+        title="בדיקת ההצעות חינם מול יועץ משכנתאות"
+        promises={[
+          'בדיקה אם אפשר להוריד את הריביות או לשפר את התמהיל לפני חתימה',
+          'שיחה עם יועץ משכנתאות עצמאי אחד, בלי התחייבות',
+          'המספר שלך לא נמכר לאף גורם אחר',
+        ]}
+      />
+    </div>
   </div>
 
   <Fragment slot="example">
@@ -113,6 +128,8 @@ const typeOptions = Object.entries(OFFER_TRACK_LABELS) as [OfferTrackType, strin
 
 <script>
   import { decodeOffers, encodeOffers, evaluateOffer, formatILS, formatPercent, type OfferState, type OfferTrack } from '../../../lib/mortgage';
+  import { setLeadContext } from '../../scripts/leadgate';
+  import { trackOnce } from '../../scripts/analytics';
 
   const root = document.querySelector<HTMLElement>('[data-offer-compare]');
   if (root) {
@@ -202,6 +219,22 @@ const typeOptions = Object.entries(OFFER_TRACK_LABELS) as [OfferTrackType, strin
       const b = e.currentTarget as HTMLButtonElement;
       try { await navigator.clipboard.writeText(link); b.textContent = 'הקישור הועתק'; } catch { prompt('העתיקו את הקישור:', link); }
       setTimeout(() => (b.textContent = 'העתקת קישור להשוואה'), 1800);
+    });
+    const leadWrap = root.querySelector<HTMLElement>('[data-offer-lead]')!;
+    const lead = leadWrap.querySelector<HTMLElement>('[data-lead]')!;
+    setLeadContext(lead, () => ({
+      source: 'offerCompare',
+      a: read(cols.a),
+      b: read(cols.b),
+      inflation: Math.min(10, Math.max(0, num(inflEl.value) || 0)),
+    }));
+    const openLead = root.querySelector<HTMLButtonElement>('[data-open-lead]')!;
+    openLead.addEventListener('click', () => {
+      leadWrap.hidden = false;
+      openLead.parentElement!.hidden = true;
+      trackOnce('lead_gate_view', { kind: 'buyer', page: 'offer-compare' });
+      lead.dispatchEvent(new CustomEvent('lead:shown'));
+      lead.querySelector<HTMLElement>('.lead__title')?.focus();
     });
     render();
   }
