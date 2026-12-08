@@ -1,14 +1,19 @@
 name: Auto-update BOI policy rate
 
+# Checks the Bank of Israel rate once a day (decisions are announced ~16:00 Israel time, on
+# varying weekdays). When it changed: test, commit data/rates.json, deploy, ping IndexNow.
+# Deploying needs the repo secret CLOUDFLARE_API_TOKEN (same token used for `wrangler deploy`).
 on:
   schedule:
-    # BOI announces rate decisions at 16:00 Israel time (14:00 UTC winter / 13:00 UTC summer), Mondays/Wednesdays.
-    - cron: '18 13,14 * * 1,3'
-    - cron: '50 14 * * 1,3'
+    - cron: '30 15 * * *' # 17:30 Israel time in winter, 18:30 in summer
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: boi-policy-rate
+  cancel-in-progress: false
 
 jobs:
   check-boi-rate:
@@ -25,23 +30,32 @@ jobs:
         id: boi
         run: node scripts/update-policy-rate.mjs
 
-      - name: Install, test & verify data when rate changed
+      - name: Install and test
         if: steps.boi.outputs.changed == 'true'
         run: |
           npm ci
           npm test
 
-      - name: Commit & push updated BOI policy rate
+      - name: Commit updated BOI policy rate
         if: steps.boi.outputs.changed == 'true'
         run: |
-          git config user.name "tachles-bot"
-          git config user.email "yoncohenyon@gmail.com"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/rates.json
           git commit -m "Update BOI policy rate to ${{ steps.boi.outputs.rate }}% (${{ steps.boi.outputs.decided }})"
           git push
 
-      - name: Wait for Cloudflare deploy & ping IndexNow (Bing / ChatGPT)
+      - name: Build and deploy
+        if: steps.boi.outputs.changed == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::warning::CLOUDFLARE_API_TOKEN secret missing: committed but not deployed"; exit 0; fi
+          npm run build
+          npx wrangler deploy
+
+      - name: Ping IndexNow (Bing / ChatGPT search)
         if: steps.boi.outputs.changed == 'true'
         run: |
-          sleep 90
+          sleep 20
           node scripts/indexnow.mjs /ribit-mashkanta-hayom/ /
