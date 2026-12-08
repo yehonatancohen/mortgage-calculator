@@ -19,8 +19,11 @@ interface Props {
   ogImage?: string;
   ogType?: 'website' | 'article';
   bare?: boolean;
+  /** The few non-Hebrew pages (e.g. /en/...) set their own language and direction. */
+  lang?: string;
+  dir?: 'rtl' | 'ltr';
 }
-const { title, description, jsonLd = [], breadcrumbs, noindex = false, ogType = 'website', bare = false } = Astro.props;
+const { title, description, jsonLd = [], breadcrumbs, noindex = false, ogType = 'website', bare = false, lang = SITE.lang, dir = SITE.dir } = Astro.props;
 const path = Astro.url.pathname;
 const canonical = new URL(path, SITE.url).href;
 const ogPath = Astro.props.ogImage ?? `/og${path === '/' ? '/index' : path.replace(/\/$/, '')}.png`;
@@ -29,7 +32,7 @@ const fullTitle = path === '/' ? title : `${title} | ${SITE.brand}`;
 const ld = [organizationLd(), ...(path === '/' ? [websiteLd()] : []), ...(breadcrumbs ? [breadcrumbLd(breadcrumbs)] : []), ...jsonLd];
 ---
 <!doctype html>
-<html lang={SITE.lang} dir={SITE.dir}>
+<html lang={lang} dir={dir}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -46,7 +49,7 @@ const ld = [organizationLd(), ...(path === '/' ? [websiteLd()] : []), ...(breadc
     <link rel="sitemap" href="/sitemap.xml" />
     <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt" />
     <meta property="og:type" content={ogType} />
-    <meta property="og:locale" content="he_IL" />
+    <meta property="og:locale" content={lang === 'en' ? 'en_US' : 'he_IL'} />
     <meta property="og:site_name" content={SITE.brand} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />

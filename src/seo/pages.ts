@@ -37,6 +37,7 @@ export async function allPages(): Promise<PageEntry[]> {
     { path: '/calculators/amortization/', title: 'לוח סילוקין: שפיצר מול קרן שווה', description: 'לוח סילוקין שנתי והשוואת ריבית בין שפיצר לקרן שווה.', index: true, lastmod: ratesUpdated, section: 'calculator' },
     { path: '/calculators/embed/', title: 'מחשבון משכנתא לאתר שלכם', description: 'קוד הטמעה חינמי למחשבון מס רכישה ולמחשבון החזר חודשי, שמתעדכן לבד.', index: true, lastmod: '2026-12-04', section: 'calculator' },
     { path: '/ribit-mashkanta-hayom/', title: 'ריבית משכנתא היום', description: 'ריביות משכנתא ממוצעות לפי מסלול, מנתוני בנק ישראל.', index: true, lastmod: ratesUpdated, section: 'data' },
+    { path: '/en/mortgage-rates-israel/', title: 'Mortgage rates in Israel today', description: 'Average mortgage rates in Israel by track, prime and the Bank of Israel rate, from Bank of Israel data.', index: true, lastmod: ratesUpdated, section: 'data' },
     { path: '/questions/', title: 'שאלות ותשובות על משכנתאות', description: 'תשובות ישירות לשאלות נפוצות, עם מספרים מחושבים, מקור ומחשבון.', index: true, lastmod: LAST, section: 'question' },
     ...questions.map((q) => ({ path: `/questions/${q.slug}/`, title: q.question, description: q.description, index: true, lastmod: q.updated, section: 'question' as const })),
     { path: '/methodology/', title: 'איך אנחנו מחשבים', description: 'נוסחאות, הנחות, מקורות ומגבלות של המחשבונים.', index: true, lastmod: BASE, section: 'info' },

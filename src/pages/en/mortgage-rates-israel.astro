@@ -1,0 +1,130 @@
+---
+/**
+ * English version of /ribit-mashkanta-hayom/, built from the same data files, so it updates with
+ * every monthly data refresh and every BOI rate decision (scripts/update-policy-rate.mjs).
+ * Why it exists: Arkenstone shows ~14% of ChatGPT's citations on Israeli mortgage questions are
+ * English pages, even for questions asked in Hebrew.
+ */
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { benchmarkRate, datasets, ratesHistory } from '../../../lib/data';
+import { payment } from '../../../lib/mortgage';
+import { faqLd } from '../../seo/schema';
+import { SITE } from '../../config/site';
+
+const r = datasets.rates;
+const path = '/en/mortgage-rates-israel/';
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const month = (ym: string) => `${MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
+const day = (iso: string) => `${Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
+const pct = (n: number) => `${n.toFixed(2)}%`;
+const ils = (n: number) => `₪${Math.round(n).toLocaleString('en-US')}`;
+
+const period = month(String(r.period.value));
+const policy = r.policyRate;
+const prime = Math.round((policy.value + 1.5) * 100) / 100;
+const bench = benchmarkRate() * 100;
+const EN: Record<string, string> = {
+  prime: 'Prime track (prime minus/plus a margin)',
+  fixedUnlinked: 'Fixed rate, not CPI-linked',
+  fixedLinked: 'Fixed rate, CPI-linked (real rate)',
+  variableUnlinked5y: 'Variable every 5 years, not CPI-linked',
+  variableLinked5y: 'Variable every 5 years, CPI-linked (real rate)',
+};
+const tracks = (Object.entries(r.tracks) as [string, { value: number; lastUpdated: string }][]).map(([id, t]) => ({ id, label: EN[id] ?? id, value: t.value }));
+const updated = [...Object.values(r.tracks).map((t) => t.lastUpdated), policy.lastUpdated].reduce((m, d) => (d > m ? d : m), '0000-00-00');
+
+const fu = ratesHistory.series.fixedUnlinked.points;
+const now = fu.at(-1)!;
+const prev = fu.at(-2)!;
+const yearAgo = fu.at(-13)!;
+const moved = (d: number, vs: string) => (Math.round(d * 100) === 0 ? `unchanged from ${vs}` : `${d < 0 ? 'down' : 'up'} ${Math.abs(d).toFixed(2)} points from ${vs}`);
+const summary = `In ${period}, the average rate on new Israeli mortgages in the fixed, non-linked track was ${pct(now.value)}, ${moved(now.value - prev.value, month(prev.period))} and ${moved(now.value - yearAgo.value, month(yearAgo.period))}. The Bank of Israel rate is ${pct(policy.value)}, so prime is ${pct(prime)}.`;
+
+const exRate = Math.round((now.value - 0.2) * 10) / 10;
+const exMonthly = payment(1_000_000, now.value / 100, 300) - payment(1_000_000, exRate / 100, 300);
+
+const faq = [
+  { q: 'What is the average mortgage rate in Israel today?', a: `According to Bank of Israel data for ${period}, the average rate on new mortgages was ${pct(now.value)} in the fixed, non-linked track and about ${pct(bench)} for a typical non-linked mix (prime, fixed and 5-year variable). Your own rate depends on your loan-to-value, repayment-to-income ratio, term and mix.` },
+  { q: 'What is the Bank of Israel interest rate and the prime rate?', a: `The Bank of Israel rate is ${pct(policy.value)} (decision of ${day(policy.decided)}). Prime in Israel is the Bank of Israel rate plus 1.5 points, so it is ${pct(prime)}. The next rate decision is scheduled for ${day(policy.nextDecision)}.` },
+  { q: 'I was offered a mortgage rate. How do I know if it is good?', a: `Compare it with the average for the same track. For example, the ${period} average for a fixed, non-linked track was ${pct(now.value)}, so an offer of ${pct(exRate)} is ${(now.value - exRate).toFixed(2)} points below it. On a ₪1 million, 25-year mortgage that is about ${ils(exMonthly)} a month less.` },
+  { q: 'Where do these numbers come from?', a: 'From the Bank of Israel: the Supervisor of Banks monthly tables on new housing loans, and the Monetary Committee rate decisions. The page updates automatically when new data is published.' },
+];
+---
+<Base
+  title={`Mortgage rates in Israel today (${period}): averages by track, prime and the BOI rate`}
+  description={`Average mortgage rates in Israel by track from Bank of Israel data for ${period}. Bank of Israel rate ${pct(policy.value)}, prime ${pct(prime)}. Updated automatically.`}
+  breadcrumbs={[{ name: 'Home', path: '/' }, { name: 'Mortgage rates in Israel', path }]}
+  jsonLd={[
+    {
+      '@context': 'https://schema.org',
+      '@type': 'Dataset',
+      name: `Average mortgage rates in Israel by track, ${period}`,
+      description: 'Average rates on new housing loans in Israel by track, from Bank of Israel data.',
+      url: new URL(path, SITE.url).href,
+      inLanguage: 'en',
+      dateModified: updated,
+      isBasedOn: r.tracks.prime.source,
+      variableMeasured: tracks.map((t) => t.label),
+      isAccessibleForFree: true,
+    },
+    faqLd(faq),
+  ]}
+  lang="en"
+  dir="ltr"
+>
+  <link slot="head" rel="alternate" hreflang="en" href={new URL(path, SITE.url).href} />
+  <link slot="head" rel="alternate" hreflang="he" href={new URL('/ribit-mashkanta-hayom/', SITE.url).href} />
+  <main id="main" class="page" lang="en" dir="ltr">
+    <Breadcrumbs crumbs={[{ name: 'Home', path: '/' }, { name: 'Mortgage rates in Israel', path }]} />
+    <article class="article">
+      <header class="article__head">
+        <h1>Mortgage rates in Israel today</h1>
+        <p class="page-intro__answer">{summary}</p>
+        <p class="meta-line">Last updated: <time datetime={updated}>{day(updated)}</time> · <a href="/ribit-mashkanta-hayom/" hreflang="he" lang="he">בעברית</a></p>
+      </header>
+      <div class="prose">
+        <dl class="rate-strip">
+          <div><dt>Bank of Israel rate</dt><dd>{pct(policy.value)}</dd><small>Decision of {day(policy.decided)}</small></div>
+          <div><dt>Prime rate</dt><dd>{pct(prime)}</dd><small>BOI rate + 1.5</small></div>
+          <div><dt>Fixed, not linked (avg.)</dt><dd>{pct(now.value)}</dd><small>{period}</small></div>
+          <div><dt>Typical non-linked mix</dt><dd>{pct(bench)}</dd><small>{period}</small></div>
+        </dl>
+        <p class="rate-strip__note">Next Bank of Israel rate decision: {day(policy.nextDecision)}.</p>
+
+        <h2>Average rate by track, {period}</h2>
+        <div class="table-wrap">
+          <table class="data-table">
+            <caption>Average annual rate on new housing loans. CPI-linked tracks show the real rate, before indexation.</caption>
+            <thead><tr><th scope="col">Track</th><th scope="col" class="num">Average rate</th><th scope="col" class="num">Payment, ₪1M / 25 yrs</th></tr></thead>
+            <tbody>
+              {tracks.map((t) => <tr><th scope="row">{t.label}</th><td class="num">{pct(t.value)}</td><td class="num">{ils(payment(1_000_000, t.value / 100, 300))}</td></tr>)}
+              <tr class="is-total"><th scope="row">Typical non-linked mix</th><td class="num">{pct(bench)}</td><td class="num">{ils(payment(1_000_000, bench / 100, 300))}</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>The "prime track" row is the average rate actually charged on new prime-track loans, not prime itself: banks add or subtract a personal margin. The typical mix is our own weighting of prime, fixed and 5-year variable non-linked tracks, not an official Bank of Israel figure.</p>
+
+        <h2>Fixed, non-linked rate over the last 12 months</h2>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th scope="col">Month</th><th scope="col" class="num">Fixed, not linked</th></tr></thead>
+            <tbody>{fu.slice(-12).reverse().map((p) => <tr><th scope="row">{month(p.period)}</th><td class="num">{pct(p.value)}</td></tr>)}</tbody>
+          </table>
+        </div>
+        <p>Full monthly history since {month(fu[0]!.period)}: <a href="/data/ribit-mashkanta.csv" download>download the CSV</a> (Hebrew headers, opens in Excel).</p>
+
+        <h2>Questions</h2>
+        {faq.map((f) => <><h3>{f.q}</h3><p>{f.a}</p></>)}
+
+        <h2>Calculators (in Hebrew)</h2>
+        <ul>
+          <li><a href="/" hreflang="he">Refinance calculator</a>: monthly saving net of the early-repayment fee.</li>
+          <li><a href="/calculators/monthly-payment/" hreflang="he">Monthly payment calculator</a></li>
+          <li><a href="/calculators/purchase-tax/" hreflang="he">Purchase tax calculator</a></li>
+        </ul>
+        <p><small>Source: Bank of Israel (<a href={r.tracks.prime.source}>monthly housing-loan tables</a>, <a href={policy.source}>rate decision</a>). This is general information, not mortgage advice.</small></p>
+      </div>
+    </article>
+  </main>
+</Base>
