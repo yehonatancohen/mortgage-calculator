@@ -863,3 +863,28 @@
 .scan__status[data-kind='error'] {
   color: var(--c-attention, var(--c-text));
 }
+
+/* Offer comparison (/calculators/offer-compare/) */
+.offer-compare__cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: var(--space-4); }
+.offer { border: 1px solid var(--c-border-strong); border-radius: 10px; padding: var(--space-3); margin: 0; min-width: 0; }
+.offer legend { font-weight: 700; padding: 0 6px; }
+.offer__rows { display: grid; gap: var(--space-3); }
+.offer-row { display: grid; grid-template-columns: 1.6fr 1.3fr 0.8fr 0.7fr auto; gap: 6px; align-items: end; }
+.offer-row label { display: grid; gap: 2px; font-size: var(--text-xs); color: var(--c-text-2); min-width: 0; }
+.offer-row select, .offer-row input, .offer-compare__infl input {
+  font: inherit; font-size: var(--text-sm); color: var(--c-text); background: var(--c-bg);
+  border: 1px solid var(--c-border-strong); border-radius: 8px; padding: 6px; min-width: 0; width: 100%; box-sizing: border-box;
+}
+.offer-row__del { border: 0; background: none; color: var(--c-text-2); font-size: 1.3rem; cursor: pointer; padding: 4px 6px; }
+.offer__add { margin-top: var(--space-3); }
+.offer-compare__infl { display: grid; gap: 4px; max-width: 22rem; margin: var(--space-4) 0; font-size: var(--text-sm); }
+.offer-compare__verdict { font-weight: 700; margin: var(--space-3) 0; }
+.offer-compare__share { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-3); }
+@media (max-width: 520px) {
+  .offer-row { grid-template-columns: 1fr 1fr; }
+  .offer-row__del { justify-self: start; }
+}
+@media (max-width: 520px) {
+  .offer-row { padding-bottom: var(--space-3); border-bottom: 1px solid var(--c-border-strong); }
+  .offer-row:last-child { border-bottom: 0; }
+}

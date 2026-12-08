@@ -9,3 +9,4 @@ export * from './format';
 export * from './phone';
 export * from './scenarios';
 export * from './cpiIndex';
+export * from './offerCompare';

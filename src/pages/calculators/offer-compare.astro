@@ -1,0 +1,208 @@
+---
+/**
+ * Compare two mortgage offers (the "אישור עקרוני" mixes two banks gave you). Engine:
+ * lib/mortgage/offerCompare.ts. The example offers use this month's average rates by track.
+ * The comparison lives in the URL hash so it can be shared; nothing is sent to a server.
+ */
+import CalculatorPage from '../../layouts/CalculatorPage.astro';
+import { datasets } from '../../../lib/data';
+import { evaluateOffer, formatILS, formatPercent, OFFER_TRACK_LABELS, type OfferTrack, type OfferTrackType } from '../../../lib/mortgage';
+import { hebrewMonth } from '../../ui/dates';
+
+const t = datasets.rates.tracks;
+const period = hebrewMonth(String(datasets.rates.period.value));
+const r2 = (n: number) => Math.round(n * 100) / 100;
+const third = 400_000;
+const years = 25;
+const exA: OfferTrack[] = [
+  { type: 'prime', amount: third, rate: r2(t.prime.value), years },
+  { type: 'fixedUnlinked', amount: third, rate: r2(t.fixedUnlinked.value), years },
+  { type: 'variableUnlinked', amount: third, rate: r2(t.variableUnlinked5y.value), years },
+];
+const exB: OfferTrack[] = [
+  { type: 'prime', amount: third, rate: r2(t.prime.value), years },
+  { type: 'fixedLinked', amount: third, rate: r2(t.fixedLinked.value), years },
+  { type: 'variableLinked', amount: third, rate: r2(t.variableLinked5y.value), years },
+];
+const inflation = 2;
+const A = evaluateOffer(exA, inflation);
+const B = evaluateOffer(exB, inflation);
+const firstGap = Math.round(A.firstPayment - B.firstPayment);
+const totalGap = Math.round(B.totalPaid - A.totalPaid);
+
+const updated = [t.prime.lastUpdated, datasets.rates.policyRate.lastUpdated].reduce((m, d) => (d > m ? d : m));
+const answer = `משווים שני מספרים: ההחזר הראשון וסך התשלומים לכל התקופה. בדוגמה עם הריביות הממוצעות של ${period}, תמהיל עם מסלולים צמודים מתחיל בהחזר נמוך יותר ב־${formatILS(firstGap)} בחודש, אבל באינפלציה של ${inflation}% בשנה הוא עולה ${formatILS(totalGap)} יותר לאורך ${years} שנה. ההצעה עם ההחזר הראשון הנמוך היא לא בהכרח הזולה.`;
+
+const faq = [
+  { q: 'איך משווים בין שתי הצעות משכנתא מבנקים שונים?', a: `מזינים את המסלולים של כל הצעה (סוג, סכום, ריבית ותקופה) ומשווים שני מספרים: ההחזר החודשי הראשון וסך התשלומים לכל התקופה. ${answer}` },
+  { q: 'למה ההצעה עם ההחזר הנמוך יכולה לעלות יותר?', a: 'במסלולים צמודים הריבית נמוכה, אבל היתרה וההחזר עולים עם המדד. לכן ההחזר הראשון נמוך, וסך התשלומים גבוה יותר ככל שהאינפלציה גבוהה. גם תקופה ארוכה יותר מורידה את ההחזר ומעלה את סך התשלומים.' },
+  { q: 'מה המחשבון מניח על פריים ומשתנה?', a: 'שהריבית במסלולים האלה נשארת כמו היום לכל התקופה. בפועל היא יכולה לעלות או לרדת, ולכן המחשבון מציג גם איזה חלק מכל הצעה נמצא במסלולים שהריבית בהם יכולה להשתנות.' },
+  { q: 'איך משתפים את ההשוואה?', a: 'כפתור "העתקת קישור" או "שליחה בוואטסאפ" יוצר קישור עם כל המספרים. ההשוואה נשמרת בקישור עצמו ולא אצלנו.' },
+];
+const typeOptions = Object.entries(OFFER_TRACK_LABELS) as [OfferTrackType, string][];
+---
+<CalculatorPage
+  title="השוואת הצעות משכנתא: איזו הצעה זולה יותר?"
+  metaTitle="השוואת הצעות משכנתא מכמה בנקים: מחשבון החזר וסך תשלומים"
+  description="קיבלתם אישור עקרוני משני בנקים? הזינו את המסלולים של כל הצעה וראו מה ההחזר הראשון, כמה תשלמו בסך הכול ואיזו הצעה זולה יותר. עם קישור לשיתוף."
+  answer={answer}
+  appName="השוואת הצעות משכנתא"
+  updated={updated}
+  method={`החזר שפיצר לכל מסלול לפי הסכום, הריבית והתקופה. במסלולים צמודים היתרה מוצמדת כל חודש לפי אינפלציה שנתית קבועה שבחרתם, וההחזר מחושב מחדש. בפריים ובמשתנה הריבית נשארת כמו היום. סך התשלומים הוא סכום כל ההחזרים לאורך התקופה, נומינלי.`}
+  faq={faq}
+  crumbs={[{ name: 'ראשי', path: '/' }, { name: 'מחשבונים', path: '/calculators/' }, { name: 'השוואת הצעות', path: '/calculators/offer-compare/' }]}
+  sources={[{ label: 'בנק ישראל: דוח חודשי על הלוואות לדיור (ריביות הדוגמה)', url: t.prime.source }]}
+  next={{ href: '/ribit-mashkanta-hayom/', title: 'הריבית שהציעו לכם טובה?', text: 'השוו כל מסלול לממוצע של החודש.' }}
+>
+  <div class="card calc-card offer-compare" data-offer-compare>
+    <script type="application/json" data-offer-example set:html={JSON.stringify({ a: exA, b: exB, inflation })} />
+    <div class="offer-compare__cols">
+      {(['a', 'b'] as const).map((k) => (
+        <fieldset class="offer" data-offer={k}>
+          <legend>{k === 'a' ? 'הצעה א' : 'הצעה ב'}</legend>
+          <div class="offer__rows" data-rows></div>
+          <button type="button" class="btn btn--secondary offer__add" data-add>הוספת מסלול</button>
+        </fieldset>
+      ))}
+    </div>
+    <template data-row-tpl>
+      <div class="offer-row">
+        <label>מסלול<select data-f="type">{typeOptions.map(([v, l]) => <option value={v}>{l}</option>)}</select></label>
+        <label>סכום (₪)<input data-f="amount" inputmode="numeric" /></label>
+        <label>ריבית (%)<input data-f="rate" inputmode="decimal" /></label>
+        <label>שנים<input data-f="years" inputmode="numeric" /></label>
+        <button type="button" class="offer-row__del" data-del aria-label="הסרת המסלול">×</button>
+      </div>
+    </template>
+    <label class="offer-compare__infl">אינפלציה שנתית למסלולים צמודים (הנחה, %)<input data-inflation inputmode="decimal" value={inflation} /></label>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th scope="col"></th><th scope="col" class="num">הצעה א</th><th scope="col" class="num">הצעה ב</th></tr></thead>
+        <tbody data-results></tbody>
+      </table>
+    </div>
+    <p class="offer-compare__verdict" aria-live="polite" data-verdict></p>
+    <div class="offer-compare__share">
+      <button type="button" class="btn btn--secondary" data-copy>העתקת קישור להשוואה</button>
+      <a class="btn btn--secondary" data-wa target="_blank" rel="noopener">שליחה בוואטסאפ</a>
+    </div>
+    <p class="disclaimer">הערכה בלבד: פריים ומשתנה נשארים כמו היום, ואינפלציה קבועה. המידע כללי ואינו ייעוץ משכנתאות. <a href="/methodology/">איך חישבנו</a></p>
+  </div>
+
+  <Fragment slot="example">
+    <p>שתי הצעות לדוגמה של {formatILS(third * 3)} ל־{years} שנה, עם הריביות הממוצעות של {period} (מנתוני בנק ישראל):</p>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th scope="col"></th><th scope="col" class="num">הצעה א: פריים, קל"צ, משתנה לא צמודה</th><th scope="col" class="num">הצעה ב: פריים, ק"צ, משתנה צמודה</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">החזר ראשון</th><td class="num"><bdi>{formatILS(Math.round(A.firstPayment))}</bdi></td><td class="num"><bdi>{formatILS(Math.round(B.firstPayment))}</bdi></td></tr>
+          <tr><th scope="row">סך התשלומים (אינפלציה {inflation}%)</th><td class="num"><bdi>{formatILS(Math.round(A.totalPaid))}</bdi></td><td class="num"><bdi>{formatILS(Math.round(B.totalPaid))}</bdi></td></tr>
+          <tr><th scope="row">חלק במסלולים צמודים</th><td class="num"><bdi>{formatPercent(A.linkedShare, 0)}</bdi></td><td class="num"><bdi>{formatPercent(B.linkedShare, 0)}</bdi></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </Fragment>
+
+  <Fragment slot="explanation">
+    <p><strong>ההחזר הראשון</strong> אומר כמה ייצא מהחשבון בחודש הקרוב. <strong>סך התשלומים</strong> אומר כמה המשכנתא עולה באמת. הצעה יכולה להיות טובה באחד ופחות טובה בשני, ובדרך כלל זה בגלל מסלולים צמודים או תקופה ארוכה יותר.</p>
+    <p>סך התשלומים מוצג בשקלים של כל שנה (נומינלי). במסלול צמוד חלק מהתוספת משקף את עליית המחירים, והכנסה שעולה עם המדד מקזזת חלק ממנה. ראו את <a href="/calculators/cpi-linkage/">מחשבון ההצמדה</a>.</p>
+    <p>כדאי להסתכל גם על החלק שנמצא בפריים ובמשתנה: שם הריבית יכולה לעלות. ואם רוצים לבדוק כל מסלול בנפרד מול השוק, <a href="/ribit-mashkanta-hayom/#bdika">השוו אותו לממוצע של החודש</a>.</p>
+  </Fragment>
+</CalculatorPage>
+
+<script>
+  import { decodeOffers, encodeOffers, evaluateOffer, formatILS, formatPercent, type OfferState, type OfferTrack } from '../../../lib/mortgage';
+
+  const root = document.querySelector<HTMLElement>('[data-offer-compare]');
+  if (root) {
+    const example = JSON.parse(root.querySelector('[data-offer-example]')!.textContent!) as OfferState;
+    const fromHash = location.hash.length > 1 ? decodeOffers(decodeURIComponent(location.hash)) : null;
+    const state: OfferState = fromHash ?? example;
+    const tpl = root.querySelector<HTMLTemplateElement>('[data-row-tpl]')!;
+    const inflEl = root.querySelector<HTMLInputElement>('[data-inflation]')!;
+    inflEl.value = String(state.inflation);
+    const num = (s: string) => Number(s.replace(/[,₪\s]/g, '').replace('/', '.'));
+
+    const addRow = (col: HTMLElement, t?: OfferTrack) => {
+      const rows = col.querySelector<HTMLElement>('[data-rows]')!;
+      if (rows.children.length >= 6) return;
+      const row = (tpl.content.cloneNode(true) as DocumentFragment).firstElementChild as HTMLElement;
+      if (t) {
+        (row.querySelector('[data-f="type"]') as unknown as { value: string }).value = t.type;
+        (row.querySelector('[data-f="amount"]') as HTMLInputElement).value = t.amount.toLocaleString('en-US');
+        (row.querySelector('[data-f="rate"]') as HTMLInputElement).value = String(t.rate);
+        (row.querySelector('[data-f="years"]') as HTMLInputElement).value = String(t.years);
+      }
+      rows.appendChild(row);
+    };
+    const read = (col: HTMLElement): OfferTrack[] =>
+      [...col.querySelectorAll<HTMLElement>('.offer-row')].map((row) => ({
+        type: (row.querySelector('[data-f="type"]') as unknown as { value: string }).value as OfferTrack['type'],
+        amount: num((row.querySelector('[data-f="amount"]') as HTMLInputElement).value),
+        rate: num((row.querySelector('[data-f="rate"]') as HTMLInputElement).value),
+        years: num((row.querySelector('[data-f="years"]') as HTMLInputElement).value),
+      }));
+
+    const cols = { a: root.querySelector<HTMLElement>('[data-offer="a"]')!, b: root.querySelector<HTMLElement>('[data-offer="b"]')! };
+    for (const k of ['a', 'b'] as const) {
+      (state[k].length ? state[k] : [undefined]).forEach((t) => addRow(cols[k], t));
+      cols[k].querySelector('[data-add]')!.addEventListener('click', () => { addRow(cols[k]); render(); });
+    }
+    root.addEventListener('click', (e) => {
+      const del = (e.target as HTMLElement).closest('[data-del]');
+      if (del) { del.closest('.offer-row')!.remove(); render(); }
+    });
+
+    const results = root.querySelector<HTMLElement>('[data-results]')!;
+    const verdict = root.querySelector<HTMLElement>('[data-verdict]')!;
+    const wa = root.querySelector<HTMLAnchorElement>('[data-wa]')!;
+    let link = location.href;
+
+    function render() {
+      const inflation = Math.min(10, Math.max(0, num(inflEl.value) || 0));
+      const s: OfferState = { a: read(cols.a), b: read(cols.b), inflation };
+      const A = evaluateOffer(s.a, inflation), B = evaluateOffer(s.b, inflation);
+      const money = (n: number) => (n > 0 ? formatILS(Math.round(n)) : '—');
+      const rows: [string, string, string][] = [
+        ['סכום ההלוואה', money(A.amount), money(B.amount)],
+        ['החזר ראשון', money(A.firstPayment), money(B.firstPayment)],
+        ['סך התשלומים', money(A.totalPaid), money(B.totalPaid)],
+        ['עלות (ריבית והצמדה)', money(A.cost), money(B.cost)],
+        ['חלק בצמוד למדד', A.amount ? formatPercent(A.linkedShare, 0) : '—', B.amount ? formatPercent(B.linkedShare, 0) : '—'],
+        ['חלק בריבית משתנה (פריים/משתנה)', A.amount ? formatPercent(A.changingShare, 0) : '—', B.amount ? formatPercent(B.changingShare, 0) : '—'],
+      ];
+      results.replaceChildren(...rows.map(([h, a, b]) => {
+        const tr = document.createElement('tr');
+        const th = Object.assign(document.createElement('th'), { scope: 'row', textContent: h });
+        const td = (v: string) => Object.assign(document.createElement('td'), { className: 'num', textContent: v });
+        [th, td(a), td(b)].forEach((c) => tr.appendChild(c));
+        return tr;
+      }));
+      if (A.amount && B.amount) {
+        const cheaper = A.totalPaid <= B.totalPaid ? 'א' : 'ב';
+        const lowerFirst = A.firstPayment <= B.firstPayment ? 'א' : 'ב';
+        const totalGap = formatILS(Math.round(Math.abs(A.totalPaid - B.totalPaid)));
+        const firstGap = formatILS(Math.round(Math.abs(A.firstPayment - B.firstPayment)));
+        const sameAmount = Math.abs(A.amount - B.amount) < 1;
+        verdict.textContent = (sameAmount ? '' : 'שימו לב: סכומי ההלוואה שונים, אז ההשוואה לא מדויקת. ') +
+          (cheaper === lowerFirst
+            ? `הצעה ${cheaper} זולה יותר בשני המדדים: ${totalGap} פחות בסך התשלומים ו־${firstGap} פחות בהחזר הראשון.`
+            : `הצעה ${lowerFirst} מתחילה בהחזר נמוך יותר ב־${firstGap}, אבל הצעה ${cheaper} זולה יותר בסך התשלומים ב־${totalGap}.`);
+      } else verdict.textContent = 'מלאו לפחות מסלול אחד בכל הצעה.';
+      const hash = encodeOffers(s);
+      history.replaceState(null, '', `#${hash}`);
+      link = `${location.origin}${location.pathname}#${hash}`;
+      wa.href = `https://wa.me/?text=${encodeURIComponent(`השוואה בין שתי הצעות משכנתא: ${link}`)}`;
+    }
+
+    root.addEventListener('input', render);
+    root.addEventListener('change', render);
+    root.querySelector('[data-copy]')!.addEventListener('click', async (e) => {
+      const b = e.currentTarget as HTMLButtonElement;
+      try { await navigator.clipboard.writeText(link); b.textContent = 'הקישור הועתק'; } catch { prompt('העתיקו את הקישור:', link); }
+      setTimeout(() => (b.textContent = 'העתקת קישור להשוואה'), 1800);
+    });
+    render();
+  }
+</script>

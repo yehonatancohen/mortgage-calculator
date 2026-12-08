@@ -26,7 +26,7 @@ export async function allPages(): Promise<PageEntry[]> {
   const questions = buildQuestions();
   return [
     { path: '/', title: 'מחשבון מחזור משכנתא', description: 'כמה תחסכו במחזור, נטו אחרי עמלות. תוצאה מיידית בלי להשאיר פרטים.', index: true, lastmod: ratesUpdated, section: 'calculator' },
-    { path: '/calculators/', title: 'מחשבוני משכנתא', description: 'תשעה מחשבונים: מחזור, פירעון חלקי, הצמדה למדד, כמה משכנתא, הון עצמי ועלויות, מס רכישה, החזר חודשי, עמלת פירעון ולוח סילוקין.', index: true, lastmod: LAST, section: 'calculator' },
+    { path: '/calculators/', title: 'מחשבוני משכנתא', description: 'עשרה מחשבונים: מחזור, השוואת הצעות, פירעון חלקי, הצמדה למדד, כמה משכנתא, הון עצמי ועלויות, מס רכישה, החזר חודשי, עמלת פירעון ולוח סילוקין.', index: true, lastmod: LAST, section: 'calculator' },
     { path: '/calculators/partial-prepayment/', title: 'פירעון חלקי: לקצר או להקטין החזר', description: 'כמה ריבית חוסכים בפירעון חלקי, ומה עדיף: קיצור תקופה או הקטנת החזר.', index: true, lastmod: datasets.prepaymentFee.operationalFee.lastUpdated, section: 'calculator' },
     { path: '/calculators/cpi-linkage/', title: 'הצמדה למדד: כמה ההחזר יעלה', description: 'החזר וסך תשלומים במסלול צמוד לפי אינפלציה שנתית.', index: true, lastmod: datasets.rates.tracks.fixedLinked.lastUpdated, section: 'calculator' },
     { path: '/calculators/upfront-costs/', title: 'הון עצמי ועלויות רכישה', description: 'כמה מזומן צריך ביום הרכישה: הון עצמי, מס רכישה, עורך דין ותיווך.', index: true, lastmod: datasets.purchaseCosts.lawyerFeeRate.lastUpdated, section: 'calculator' },
@@ -35,6 +35,7 @@ export async function allPages(): Promise<PageEntry[]> {
     { path: '/calculators/purchase-tax/', title: 'מחשבון מס רכישה', description: 'מס רכישה לפי מדרגות רשות המסים, לדירה יחידה ולדירה נוספת.', index: true, lastmod: datasets.purchaseTax.singleHome.brackets.lastUpdated, section: 'calculator' },
     { path: '/calculators/how-much-mortgage/', title: 'כמה משכנתא אפשר לקבל', description: 'מחיר דירה ומשכנתא מרביים לפי הכנסה, הון עצמי ומגבלות המימון.', index: true, lastmod: datasets.regulation.maxLtv.firstHome.lastUpdated, section: 'calculator' },
     { path: '/calculators/amortization/', title: 'לוח סילוקין: שפיצר מול קרן שווה', description: 'לוח סילוקין שנתי והשוואת ריבית בין שפיצר לקרן שווה.', index: true, lastmod: ratesUpdated, section: 'calculator' },
+    { path: '/calculators/offer-compare/', title: 'השוואת הצעות משכנתא', description: 'שתי הצעות מבנקים שונים: החזר ראשון, סך תשלומים ואיזו זולה יותר.', index: true, lastmod: ratesUpdated, section: 'calculator' },
     { path: '/calculators/embed/', title: 'מחשבון משכנתא לאתר שלכם', description: 'קוד הטמעה חינמי למחשבון מס רכישה ולמחשבון החזר חודשי, שמתעדכן לבד.', index: true, lastmod: '2026-12-04', section: 'calculator' },
     { path: '/ribit-mashkanta-hayom/', title: 'ריבית משכנתא היום', description: 'ריביות משכנתא ממוצעות לפי מסלול, מנתוני בנק ישראל.', index: true, lastmod: ratesUpdated, section: 'data' },
     { path: '/en/mortgage-rates-israel/', title: 'Mortgage rates in Israel today', description: 'Average mortgage rates in Israel by track, prime and the Bank of Israel rate, from Bank of Israel data.', index: true, lastmod: ratesUpdated, section: 'data' },

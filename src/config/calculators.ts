@@ -105,6 +105,15 @@ export const CALCULATORS: CalcEntry[] = [
     related: ['/calculators/monthly-payment/', '/calculators/partial-prepayment/'],
     questions: ['/questions/shpitzer-o-keren-shava/'],
   },
+  {
+    path: '/calculators/offer-compare/',
+    title: 'השוואת הצעות משכנתא',
+    short: 'השוואת הצעות',
+    text: 'שתי הצעות מבנקים שונים: החזר ראשון, סך תשלומים ואיזו זולה יותר.',
+    group: 'buy',
+    related: ['/calculators/monthly-payment/', '/calculators/cpi-linkage/', '/calculators/how-much-mortgage/'],
+    questions: ['/questions/ribit-mashkanta-memutza/'],
+  },
 ];
 
 export const calcByPath = (path: string) => CALCULATORS.find((c) => c.path === path);
