@@ -13,6 +13,8 @@
  *   add --dry-run to print the payload without sending it
  */
 
+import { pathToFileURL } from 'node:url';
+
 const SITE = 'https://tachles-mashkanta.co.il';
 const KEY = '37258c742ccd41c4764665584bf86dc1';
 const SITEMAP = `${SITE}/sitemap.xml`;
@@ -102,7 +104,7 @@ async function main() {
   if (res.status >= 300) process.exit(1);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((err) => {
     console.error(err.message || err);
     process.exit(1);
