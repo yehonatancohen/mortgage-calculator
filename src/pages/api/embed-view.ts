@@ -12,7 +12,7 @@ import { SITE } from '../../config/site';
 
 export const prerender = false;
 
-const CALCS = new Set(['monthly-payment', 'purchase-tax']);
+const CALCS = new Set(['monthly-payment', 'purchase-tax', 'rate-check']);
 const OWN_HOST = new URL(SITE.url).hostname.replace(/^www\./, '');
 const isBotUa = (ua: string) => /bot|crawl|spider|slurp|headless|monitor|pingdom|uptime/i.test(ua);
 

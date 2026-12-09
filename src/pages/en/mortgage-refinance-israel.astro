@@ -1,0 +1,166 @@
+---
+/**
+ * English reference page for mortgage refinancing in Israel (michzur mashkanta):
+ * early-repayment capitalization fees, Prime vs. Fixed vs. CPI-linked tracks, and independent
+ * mortgage advisors vs. bank officers. Computed from data/*.json and lib/mortgage at build time.
+ */
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { benchmarkRate, datasets, purchaseCosts, refinanceAssumptions, trackRates } from '../../../lib/data';
+import { estimateFixedTrackFee, indexedSpitzer, payment, spitzerSchedule } from '../../../lib/mortgage';
+import { faqLd } from '../../seo/schema';
+import { SITE } from '../../config/site';
+
+const path = '/en/mortgage-refinance-israel/';
+const r = datasets.rates;
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const month = (ym: string) => `${MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
+const day = (iso: string) => `${Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
+const pct = (n: number, d = 2) => `${(n * 100).toFixed(d)}%`;
+const ils = (n: number) => `₪${Math.round(n).toLocaleString('en-US')}`;
+
+const period = month(String(r.period.value));
+const policy = r.policyRate;
+const prime = (policy.value + 1.5) / 100;
+const bench = benchmarkRate();
+const a = refinanceAssumptions();
+const [swLo, swHi] = purchaseCosts.mortgageFees;
+const updated = [r.tracks.prime.lastUpdated, policy.lastUpdated, datasets.prepaymentFee.operationalFee.lastUpdated].sort().at(-1)!;
+
+/* Worked early-repayment fee examples on a ₪400,000 fixed non-linked track, 15 years remaining, 4 years elapsed */
+const fixedMarket = trackRates.fixedUnlinked;
+const feeScenario = (contractRate: number) =>
+  estimateFixedTrackFee(
+    { balance: 400_000, contractRate, marketRate: fixedMarket, monthsRemaining: 180, yearsElapsed: 4, gaveNotice: true },
+    a.fee,
+  ).total;
+const feeRows = [
+  { label: 'Contract rate 1.25 points above today’s average', contract: fixedMarket + 0.0125 },
+  { label: 'Contract rate 0.40 points above today’s average', contract: fixedMarket + 0.004 },
+  { label: 'Contract rate at or below today’s average', contract: Math.max(0.01, fixedMarket - 0.005) },
+].map((s) => ({ ...s, fee: Math.round(feeScenario(s.contract) / 10) * 10 }));
+
+/* Prime vs Fixed Unlinked vs Fixed CPI-Linked on ₪1,000,000 over 25 years (2.5% annual CPI illustration) */
+const pPrime = spitzerSchedule(1_000_000, trackRates.prime, 300);
+const pFixed = spitzerSchedule(1_000_000, trackRates.fixedUnlinked, 300);
+const pLinked = indexedSpitzer(1_000_000, trackRates.fixedLinked, 300, 0.025);
+
+const summary = `Refinancing an Israeli mortgage (michzur mashkanta) pays off only when interest saved exceeds both the early-repayment fee (amlat pir'on mukdam) and switching costs (roughly ${ils(swLo)}–${ils(swHi)} when moving banks). Prime-track loans carry no capitalization fee (only a ${ils(datasets.prepaymentFee.operationalFee.value)} operational fee with 10-day prior notice), while fixed-rate tracks incur a capitalization fee only if today's Bank of Israel average rate (${pct(fixedMarket)} fixed non-linked in ${period}) is lower than your contract rate.`;
+
+const faq = [
+  {
+    q: 'When is refinancing a mortgage in Israel worth it?',
+    a: `Compare total net savings — after deducting the exact early-repayment fee shown on your bank payoff report (doch yetarot lesiluk) and switching costs (${ils(swLo)}–${ils(swHi)} for appraisal, file opening and lien registration if changing banks). Loans taken in high-rate periods or mixes heavy in CPI-linked tracks often save either through a lower margin or by restructuring only the expensive tracks (partial refinance).`,
+  },
+  {
+    q: 'How is the early-repayment fee (amlat hivun) calculated in Israel?',
+    a: `Under the Banking Order (Early Repayment of a Housing Loan), 2002, a capitalization fee applies only when the Bank of Israel average rate at payoff is lower than the lower of your contract rate or the average rate when the loan was taken. Prime tracks are exempt from the capitalization fee; variable-rate tracks are discounting-calculated only until their next reset date (e.g. up to 5 years). Statutory discounts cut the capitalization fee by 20% after 3 years and 30% after 5 years. Giving at least 10 days' advance notice avoids the ${pct(datasets.prepaymentFee.noNoticeFeeRate.value, 1)} no-notice fee, leaving a ${ils(datasets.prepaymentFee.operationalFee.value)} operational fee.`,
+  },
+  {
+    q: 'Prime vs. Fixed Non-Linked (Kalatz) vs. CPI-Linked tracks: what is the difference?',
+    a: `Prime (${pct(prime)} today, typically priced as Prime minus a margin; ${period} average ${pct(trackRates.prime)}) moves immediately with every Bank of Israel decision and has zero capitalization fee on prepayment. Fixed non-linked (Kalatz, ${pct(trackRates.fixedUnlinked)} average) locks the exact shekel payment for the entire term. CPI-linked tracks (${pct(trackRates.fixedLinked)} real rate) start with a lower monthly payment, but both the principal balance and monthly payment rise with Israeli inflation.`,
+  },
+  {
+    q: 'Do you need a private mortgage advisor (yoetz mashkantaot) or can you refinance directly with the bank?',
+    a: 'You can refinance directly: either an internal refinance at your current bank (no new appraisal or lien transfer) or an external refinance after collecting competing approvals in principle from 2–3 banks. A bank mortgage officer works for the bank, whereas an independent mortgage advisor represents the borrower in building the track mix and running a multi-bank tender. Compare any advisor fee against the realistic net rate reduction you would not achieve on your own.',
+  },
+];
+---
+<Base
+  title="Mortgage refinancing in Israel: fees & tracks"
+  description="How mortgage refinancing (michzur mashkanta) works in Israel: early-repayment fees, prime vs fixed vs CPI-linked tracks, 2/3 variable cap and advisor roles."
+  breadcrumbs={[{ name: 'Home', path: '/' }, { name: 'Mortgage refinancing in Israel', path }]}
+  jsonLd={[faqLd(faq)]}
+  lang="en"
+  dir="ltr"
+>
+  <link slot="head" rel="alternate" hreflang="en" href={new URL(path, SITE.url).href} />
+  <link slot="head" rel="alternate" hreflang="he" href={new URL('/guides/mihzur-mashkanta/', SITE.url).href} />
+  <main id="main" class="page" lang="en" dir="ltr">
+    <Breadcrumbs crumbs={[{ name: 'Home', path: '/' }, { name: 'Mortgage refinancing in Israel', path }]} />
+    <article class="article">
+      <header class="article__head">
+        <h1>Refinancing a mortgage in Israel (<em>michzur mashkanta</em>): fees, tracks &amp; advisors</h1>
+        <p class="page-intro__answer">{summary}</p>
+        <p class="meta-line">Last updated: <time datetime={updated}>{day(updated)}</time> · <a href="/" hreflang="he" lang="he">מחשבון מחזור בעברית</a> · <a href="/guides/mihzur-mashkanta/" hreflang="he" lang="he">המדריך בעברית</a></p>
+      </header>
+      <div class="prose">
+        <h2>1. Early-repayment fees (<em>amlat pir'on mukdam</em>) by track</h2>
+        <ul>
+          <li><strong>Prime track:</strong> <strong>no capitalization fee</strong>. Paying 10–45 days after giving written advance notice costs only the statutory <strong>{ils(datasets.prepaymentFee.operationalFee.value)}</strong> operational fee (skipping the 10-day notice adds {pct(datasets.prepaymentFee.noNoticeFeeRate.value, 1)} of the prepaid sum).</li>
+          <li><strong>5-year variable tracks (<em>malatz / matz</em>):</strong> discounting is calculated only until the next 5-year reset date, not the full 20–30 year maturity — and is zero on the reset window itself.</li>
+          <li><strong>Fixed-rate tracks (<em>kalatz / katz</em>):</strong> a capitalization fee (<em>amlat hivun</em>) applies only if today's Bank of Israel average rate is <em>lower</em> than your contract rate (or the average rate at origination, whichever is lower). Statutory seniority discounts reduce the capitalization fee by <strong>20% after 3 years</strong> and <strong>30% after 5 years</strong>.</li>
+        </ul>
+        <div class="table-wrap">
+          <table class="data-table">
+            <caption>Worked example: ₪400,000 fixed non-linked balance, 15 years remaining, 4 years elapsed (20% statutory discount, 10-day notice given), vs. {period} market average ({pct(fixedMarket)}).</caption>
+            <thead><tr><th scope="col">Scenario</th><th scope="col" class="num">Contract rate</th><th scope="col" class="num">Estimated fee</th></tr></thead>
+            <tbody>
+              {feeRows.map((row) => <tr><th scope="row">{row.label}</th><td class="num">{pct(row.contract)}</td><td class="num">{ils(row.fee)}</td></tr>)}
+            </tbody>
+          </table>
+        </div>
+
+        <h2>2. Prime vs. Fixed Non-Linked vs. CPI-Linked ({period} averages)</h2>
+        <div class="table-wrap">
+          <table class="data-table">
+            <caption>Illustration on ₪1,000,000 over 25 years (Spitzer). CPI-linked row assumes 2.5% annual inflation for illustration; actual CPI varies monthly.</caption>
+            <thead>
+              <tr>
+                <th scope="col">Track</th>
+                <th scope="col" class="num">{period} avg. rate</th>
+                <th scope="col" class="num">First payment</th>
+                <th scope="col" class="num">Total paid (25 yrs)</th>
+                <th scope="col">Prepayment fee exposure</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Prime track</th>
+                <td class="num">{pct(trackRates.prime)}</td>
+                <td class="num">{ils(payment(1_000_000, trackRates.prime, 300))}</td>
+                <td class="num">{ils(pPrime.totalPaid)}</td>
+                <td>None ({ils(datasets.prepaymentFee.operationalFee.value)} operational)</td>
+              </tr>
+              <tr>
+                <th scope="row">Fixed, non-linked (<em>Kalatz</em>)</th>
+                <td class="num">{pct(trackRates.fixedUnlinked)}</td>
+                <td class="num">{ils(payment(1_000_000, trackRates.fixedUnlinked, 300))}</td>
+                <td class="num">{ils(pFixed.totalPaid)}</td>
+                <td>Full remaining term if rates drop</td>
+              </tr>
+              <tr>
+                <th scope="row">Fixed, CPI-linked (<em>Katz</em>, real)</th>
+                <td class="num">{pct(trackRates.fixedLinked)}</td>
+                <td class="num">{ils(pLinked.firstPayment)}</td>
+                <td class="num">{ils(pLinked.totalPaid)}</td>
+                <td>Full remaining term if real rates drop</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Under Bank of Israel Directive 329, at least <strong>33.3%</strong> of any mortgage must be in fixed-rate tracks and at most <strong>66.7%</strong> may be in variable-rate tracks (Prime + 5-year variable combined).</p>
+
+        <h2>3. Step-by-step refinance process &amp; independent advisors vs. banks</h2>
+        <ol>
+          <li><strong>Download your payoff report (<em>doch yetarot lesiluk</em>)</strong> from your bank's website or app — it lists every track's exact balance, rate, maturity and exact early-repayment fee as of today. (Our <a href="/" hreflang="he">refinance calculator</a> can read a photo or PDF of this report directly.)</li>
+          <li><strong>Check internal vs. external refinance:</strong> refinancing inside your current bank skips appraisal and lien-registration costs ({ils(swLo)}–{ils(swHi)}), but banks rarely give their best retention margin without a competing written approval in principle (<em>ishur ekroni</em>) from another bank.</li>
+          <li><strong>Decide whether to use an independent mortgage advisor (<em>yoetz mashkantaot</em>):</strong> bank mortgage officers represent the bank; independent advisors charge a fee to structure the track mix and run a multi-bank rate tender. An advisor adds value mainly when your balance is large enough that a margin improvement or partial-track restructuring outweighs their fee and saves time.</li>
+        </ol>
+
+        <h2>Questions</h2>
+        {faq.map((f) => <><h3>{f.q}</h3><p>{f.a}</p></>)}
+
+        <h2>Related guides &amp; calculators</h2>
+        <ul>
+          <li><a href="/" hreflang="he">Refinance calculator (Hebrew, supports payoff-report photo/PDF scan)</a></li>
+          <li><a href="/calculators/offer-compare/" hreflang="he">Compare two bank mortgage offers (Hebrew)</a></li>
+          <li><a href="/en/mortgage-rates-israel/">Israel mortgage rates today ({period})</a></li>
+          <li><a href="/en/mortgage-eligibility-israel/">Israel mortgage LTV, PTI rules &amp; eligibility</a></li>
+          <li><a href="/en/apartment-purchase-costs-israel/">Purchase tax &amp; closing costs in Israel</a></li>
+        </ul>
+        <p><small>Sources: <a href="https://www.boi.org.il/media/qy5cow0l/116.pdf">Banking Order (Early Repayment of a Housing Loan), 5762-2002</a>; Bank of Israel <a href="https://www.boi.org.il/roles/supervisionregulation/nbt/nbt329/">Directive 329</a> &amp; <a href={r.tracks.prime.source}>monthly housing-loan rate tables</a>. General information, not financial advice.</small></p>
+      </div>
+    </article>
+  </main>
+</Base>

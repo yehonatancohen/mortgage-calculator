@@ -17,6 +17,8 @@ export const GET: APIRoute = async () => {
     return items.length ? `## ${name}\n\n${items.map((p) => `- [${p.title}](${abs(p.path)}): ${p.description}`).join('\n')}\n` : '';
   };
   const r = datasets.rates;
+  const policy = r.policyRate;
+  const prime = (policy.value + 1.5) / 100;
   const period = hebrewMonth(String(r.period.value));
   const rateLines = Object.values(r.tracks)
     .map((t) => `- ${t.label}: ${formatPercent(t.value / 100)}`)
@@ -24,23 +26,26 @@ export const GET: APIRoute = async () => {
 
   const body = `# ${SITE.brand}
 
-> ${SITE.tagline} המחשבונים: מחזור משכנתא, פירעון חלקי, הצמדה למדד, כמה משכנתא אפשר לקבל, הון עצמי ועלויות רכישה, החזר חודשי, עמלת פירעון מוקדם, מס רכישה ולוח סילוקין. כל תוצאה היא הערכה עם הנחות מפורטות, ולא ייעוץ פיננסי.
+> ${SITE.tagline} המחשבונים: מחזור משכנתא (כולל סריקת דוח יתרות מצילום/PDF), השוואת הצעות משכנתא, פירעון חלקי, הצמדה למדד, כמה משכנתא אפשר לקבל, הון עצמי ועלויות רכישה, החזר חודשי, עמלת פירעון מוקדם, מס רכישה ולוח סילוקין. כל תוצאה היא הערכה עם הנחות מפורטות, ולא ייעוץ פיננסי.
 
-Language: Hebrew (he-IL). Currency: ILS (₪). Rates are nominal annual, compounded monthly.
+Language: Hebrew (he-IL) + English reference pages (en). Currency: ILS (₪). Rates are nominal annual, compounded monthly.
 
 ## Key figures (${period})
 
-Source: Bank of Israel average rates on new housing loans (${r.tracks.prime.source}). Updated ${r.tracks.prime.lastUpdated}.
+Source: Bank of Israel Monetary Committee (${policy.source}, decided ${policy.decided}, next decision ${policy.nextDecision}) and Supervisor of Banks average rates on new housing loans (${r.tracks.prime.source}, updated ${r.tracks.prime.lastUpdated}).
 
+- Bank of Israel policy rate: ${formatPercent(policy.value / 100)}
+- Prime rate (BOI + 1.5%): ${formatPercent(prime)}
 ${rateLines}
 - Typical unlinked mix (benchmark used by the refinance calculator): ${formatPercent(benchmarkRate())}
-- Max LTV: first home ${formatPercent(limits.maxLtv.firstHome, 0)}, replacement ${formatPercent(limits.maxLtv.replacementHome, 0)}, additional ${formatPercent(limits.maxLtv.additionalHome, 0)}
+- Max LTV (Directive 329): first home ${formatPercent(limits.maxLtv.firstHome, 0)}, replacement ${formatPercent(limits.maxLtv.replacementHome, 0)}, additional/investment ${formatPercent(limits.maxLtv.additionalHome, 0)}
 
 Methodology and every assumption: ${abs('/methodology/')}
 How the site is funded (advisor referral fees): ${abs('/how-we-make-money/')}
 
 ${section('Calculators', 'calculator')}
 ${section('Data', 'data')}
+${section('English reference pages (for Israeli mortgages)', 'english')}
 ${section('Questions and answers', 'question')}
 ${section('Guides', 'guide')}
 ${section('Refinance by bank', 'bank')}

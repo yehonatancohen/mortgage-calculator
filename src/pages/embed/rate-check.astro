@@ -1,0 +1,109 @@
+---
+/**
+ * Compact embeddable rate-check widget for partner articles on mortgage rates / refinancing.
+ * Shows live Bank of Israel rate + Prime + monthly average comparison by track, all computed
+ * locally in the browser with zero visitor tracking.
+ */
+import EmbedLayout from '../../layouts/EmbedLayout.astro';
+import { datasets } from '../../../lib/data';
+import { formatPercent } from '../../../lib/mortgage';
+import { hebrewMonth } from '../../ui/dates';
+import { SITE } from '../../config/site';
+
+const r = datasets.rates;
+const period = hebrewMonth(String(r.period.value));
+const policy = r.policyRate;
+const primeRate = Math.round((policy.value + 1.5) * 100) / 100;
+const tracks = (Object.entries(r.tracks) as [string, { label: string; value: number }][]).map(([id, t]) => ({
+  id,
+  label: t.label,
+  avg: t.value,
+}));
+const exRate = Math.round((r.tracks.fixedUnlinked.value - 0.2) * 10) / 10;
+---
+<EmbedLayout title="בדיקת ריבית מול ממוצע בנק ישראל" fullPath="/ribit-mashkanta-hayom/">
+  <section class="calc-card rate-embed">
+    <div class="rate-embed__strip">
+      <div><span>ריבית בנק ישראל</span><strong><bdi>{formatPercent(policy.value / 100)}</bdi></strong></div>
+      <div><span>ריבית הפריים</span><strong><bdi>{formatPercent(primeRate / 100)}</bdi></strong></div>
+      <div><span>קל"צ ממוצע ({period})</span><strong><bdi>{formatPercent(r.tracks.fixedUnlinked.value / 100)}</bdi></strong></div>
+    </div>
+    <h2 class="rate-embed__title">הציעו לכם ריבית? בדקו מול ממוצע בנק ישראל</h2>
+    <form class="offer-check" data-offer-check data-tracks={JSON.stringify(tracks)} data-base={SITE.url}>
+      <label>מסלול
+        <select name="track">{tracks.map((t) => <option value={t.id} selected={t.id === 'fixedUnlinked'}>{t.label}</option>)}</select>
+      </label>
+      <label>הריבית שהציעו לכם (%)
+        <input name="rate" type="number" inputmode="decimal" step="0.01" min="0" max="20" placeholder={String(exRate)} />
+      </label>
+      <p class="offer-check__out" aria-live="polite" data-out>הקלידו ריבית להשוואה מול ממוצע {period} (חישוב על ₪1,000,000 ל־25 שנה).</p>
+      <div class="offer-check__actions" data-actions hidden>
+        <a class="btn btn--primary" data-compare-link href={`${SITE.url}/calculators/offer-compare/`} rel="noopener">להשוואת כל המסלולים בהצעה</a>
+      </div>
+    </form>
+  </section>
+</EmbedLayout>
+
+<script>
+  import { formatILS, formatPercent, payment } from '../../../lib/mortgage';
+  const form = document.querySelector<HTMLFormElement>('[data-offer-check]');
+  if (form) {
+    const tracks = JSON.parse(form.dataset.tracks ?? '[]') as { id: string; label: string; avg: number }[];
+    const base = form.dataset.base ?? '';
+    const trackIdx: Record<string, number> = { prime: 0, fixedUnlinked: 1, fixedLinked: 2, variableUnlinked5y: 3, variableLinked5y: 4 };
+    const out = form.querySelector<HTMLElement>('[data-out]')!;
+    const actions = form.querySelector<HTMLElement>('[data-actions]')!;
+    const compareLink = form.querySelector<HTMLAnchorElement>('[data-compare-link]')!;
+    const initial = out.textContent;
+    const update = () => {
+      const t = tracks.find((x) => x.id === (form.querySelector('select')?.value ?? ''));
+      const rate = Number(form.querySelector<HTMLInputElement>('input[name=rate]')!.value);
+      if (!t || !rate || rate <= 0 || rate > 20) {
+        out.textContent = initial;
+        actions.hidden = true;
+        return;
+      }
+      const gap = Math.round((rate - t.avg) * 100) / 100;
+      const perMonth = Math.round(Math.abs(payment(1_000_000, rate / 100, 300) - payment(1_000_000, t.avg / 100, 300)));
+      out.textContent = gap === 0
+        ? `בדיוק כמו הממוצע של ${t.label} (${formatPercent(t.avg / 100)}).`
+        : `${formatPercent(rate / 100)} ${gap < 0 ? 'נמוכה' : 'גבוהה'} ב־${Math.abs(gap).toFixed(2)} נקודות אחוז מהממוצע של ${t.label} (${formatPercent(t.avg / 100)}). על מיליון ₪ ל־25 שנה זה כ־${formatILS(perMonth)} בחודש ${gap < 0 ? 'פחות' : 'יותר'} מהממוצע.`;
+      const ti = trackIdx[t.id] ?? 1;
+      compareLink.href = `${base}/calculators/offer-compare/#a=${ti}-1000000-${rate}-25;b=${ti}-1000000-${t.avg}-25;i=2`;
+      actions.hidden = false;
+    };
+    form.addEventListener('input', update);
+    form.addEventListener('submit', (e) => e.preventDefault());
+  }
+</script>
+
+<style>
+  .rate-embed {
+    padding: var(--space-4);
+    display: grid;
+    gap: var(--space-3);
+  }
+  .rate-embed__strip {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-2);
+    padding-block-end: var(--space-3);
+    border-block-end: 1px solid var(--c-border);
+  }
+  .rate-embed__strip div {
+    display: grid;
+    gap: 2px;
+  }
+  .rate-embed__strip span {
+    font-size: var(--text-xs);
+    color: var(--c-text-2);
+  }
+  .rate-embed__strip strong {
+    font-size: var(--text-lg);
+    font-variant-numeric: tabular-nums;
+  }
+  .rate-embed__title {
+    margin: 0;
+    font-size: var(--text-base);
+  }
+</style>

@@ -117,11 +117,13 @@ const faq = [
         <h2>Questions</h2>
         {faq.map((f) => <><h3>{f.q}</h3><p>{f.a}</p></>)}
 
-        <h2>Calculators (in Hebrew)</h2>
+        <h2>English guides &amp; Hebrew calculators</h2>
         <ul>
-          <li><a href="/" hreflang="he">Refinance calculator</a>: monthly saving net of the early-repayment fee.</li>
-          <li><a href="/calculators/monthly-payment/" hreflang="he">Monthly payment calculator</a></li>
-          <li><a href="/calculators/purchase-tax/" hreflang="he">Purchase tax calculator</a></li>
+          <li><a href="/en/mortgage-eligibility-israel/">Israel mortgage LTV, PTI rules &amp; eligibility</a>: max loan by income and first-home checklist.</li>
+          <li><a href="/en/apartment-purchase-costs-israel/">Purchase tax &amp; apartment closing costs</a>: single-home vs. investment brackets and cash needed.</li>
+          <li><a href="/en/mortgage-refinance-israel/">Refinancing a mortgage in Israel</a>: early-repayment fees, Prime vs. Fixed tracks and advisors.</li>
+          <li><a href="/" hreflang="he">Refinance calculator (Hebrew)</a> and <a href="/calculators/offer-compare/" hreflang="he">Bank offer comparison calculator (Hebrew)</a>.</li>
+          <li><a href="/calculators/monthly-payment/" hreflang="he">Monthly payment calculator</a> and <a href="/calculators/purchase-tax/" hreflang="he">Purchase tax calculator</a>.</li>
         </ul>
         <p><small>Source: Bank of Israel (<a href={r.tracks.prime.source}>monthly housing-loan tables</a>, <a href={policy.source}>rate decision</a>). This is general information, not mortgage advice.</small></p>
       </div>

@@ -58,4 +58,4 @@ jobs:
         if: steps.boi.outputs.changed == 'true'
         run: |
           sleep 20
-          node scripts/indexnow.mjs /ribit-mashkanta-hayom/ /
+          node scripts/indexnow.mjs /ribit-mashkanta-hayom/ /en/mortgage-rates-israel/ /en/mortgage-refinance-israel/ /

@@ -1,0 +1,170 @@
+---
+/**
+ * English reference page for Israeli apartment purchase tax (mas rechisha) and closing costs
+ * (single home vs. additional/investment property). Computed from data/purchase-tax.json,
+ * data/purchase-costs.json and data/regulation.json at build time.
+ */
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { datasets, limits, purchaseCosts, purchaseTaxBrackets } from '../../../lib/data';
+import { purchaseTax, upfrontCosts } from '../../../lib/mortgage';
+import { faqLd } from '../../seo/schema';
+import { SITE } from '../../config/site';
+
+const path = '/en/apartment-purchase-costs-israel/';
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const day = (iso: string) => `${Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
+const pct = (n: number, d = 1) => `${(n * 100).toFixed(d).replace(/\.0$/, '')}%`;
+const ils = (n: number) => `₪${Math.round(n).toLocaleString('en-US')}`;
+
+const updated = [
+  datasets.purchaseTax.singleHome.brackets.lastUpdated,
+  datasets.purchaseCosts.lawyerFeeRate.lastUpdated,
+  datasets.regulation.maxLtv.firstHome.lastUpdated,
+].sort().at(-1)!;
+const validFrom = day(String(purchaseTaxBrackets.validFrom));
+const [feeLo, feeHi] = purchaseCosts.mortgageFees;
+const midFee = (feeLo + feeHi) / 2;
+
+const formatBracketRange = (brackets: { upTo: number | null; rate: number }[]) =>
+  brackets.map((b, i) => {
+    const prev = i === 0 ? 0 : brackets[i - 1]!.upTo!;
+    const range = b.upTo === null ? `Above ${ils(prev)}` : i === 0 ? `Up to ${ils(b.upTo)}` : `${ils(prev)} – ${ils(b.upTo)}`;
+    return { range, rate: pct(b.rate, 1) };
+  });
+
+const singleBrackets = formatBracketRange(purchaseTaxBrackets.singleHome);
+const addBrackets = formatBracketRange(purchaseTaxBrackets.additionalHome);
+
+const samplePrices = [1_800_000, 2_500_000, 3_500_000, 5_000_000];
+const calcScenario = (price: number) => {
+  const taxSingle = purchaseTax(price, purchaseTaxBrackets.singleHome).total;
+  const taxAdd = purchaseTax(price, purchaseTaxBrackets.additionalHome).total;
+  const single = upfrontCosts({
+    price,
+    maxLtv: limits.maxLtv.firstHome,
+    purchaseTax: taxSingle,
+    lawyerRate: purchaseCosts.lawyerRate,
+    brokerRate: 0,
+    vatRate: purchaseCosts.vatRate,
+    mortgageFees: midFee,
+  });
+  const invest = upfrontCosts({
+    price,
+    maxLtv: limits.maxLtv.additionalHome,
+    purchaseTax: taxAdd,
+    lawyerRate: purchaseCosts.lawyerRate,
+    brokerRate: 0,
+    vatRate: purchaseCosts.vatRate,
+    mortgageFees: midFee,
+  });
+  return { price, taxSingle, taxAdd, singleCash: single.cashNeeded, investCash: invest.cashNeeded, singleEq: single.minEquityForPrice, investEq: invest.minEquityForPrice, lawyerIncVat: single.lawyer };
+};
+const rows = samplePrices.map(calcScenario);
+const ex25 = rows.find((r) => r.price === 2_500_000)!;
+
+const summary = `Buying an apartment in Israel requires cash for both the minimum down payment (${pct(1 - limits.maxLtv.firstHome, 0)} for a first home, ${pct(1 - limits.maxLtv.additionalHome, 0)} for an investment property) and closing costs: progressive purchase tax (mas rechisha), lawyer fees, optional brokerage and bank fees. On a ₪2,500,000 single home, purchase tax is ${ils(ex25.taxSingle)} (0% on the first ${ils(purchaseTaxBrackets.singleHome[0]!.upTo!)}) and total upfront cash without a broker is roughly ${ils(Math.ceil(ex25.singleCash / 1000) * 1000)}; for an investment property at the same price, purchase tax jumps to ${ils(ex25.taxAdd)} and minimum cash needed is about ${ils(Math.ceil(ex25.investCash / 1000) * 1000)}.`;
+
+const faq = [
+  {
+    q: 'How much is purchase tax (mas rechisha) in Israel for a single home vs. an investment property?',
+    a: `Under Israel Tax Authority brackets effective from ${validFrom}, an Israeli resident buying a single home pays 0% up to ${ils(purchaseTaxBrackets.singleHome[0]!.upTo!)}, then progressive rates on each slice above that. An additional or investment apartment is taxed from the first shekel starting at ${pct(purchaseTaxBrackets.additionalHome[0]!.rate, 1)}. On a ₪2,500,000 apartment, single-home purchase tax is ${ils(ex25.taxSingle)} versus ${ils(ex25.taxAdd)} for an investment apartment.`,
+  },
+  {
+    q: 'What closing costs should I budget on top of an apartment price in Israel?',
+    a: `Plan for: (1) purchase tax (due within 60 days of signing); (2) real-estate lawyer fee, typically around ${pct(purchaseCosts.lawyerRate, 1)} + ${pct(purchaseCosts.vatRate, 0)} VAT (${ils(ex25.lawyerIncVat)} on ₪2.5M) — or statutory capped registration fees on new contractor builds; (3) real-estate agent commission if used, typically ${pct(purchaseCosts.brokerRate, 0)} + ${pct(purchaseCosts.vatRate, 0)} VAT; and (4) mortgage appraisal, file-opening and lien registration fees of roughly ${ils(feeLo)}–${ils(feeHi)}.`,
+  },
+  {
+    q: 'Can closing costs or purchase tax be financed inside an Israeli mortgage?',
+    a: 'No. Israeli mortgage LTV limits (75% first home, 70% replacement, 50% investment) apply strictly to the property value (the lower of contract price or bank appraisal). Purchase tax, legal fees and brokerage must be paid from your own equity.',
+  },
+  {
+    q: 'What if I own an apartment and buy a replacement home before selling the old one?',
+    a: 'If you declare to the Israel Tax Authority that you will sell your existing apartment within the statutory window for upgraders, you can pay single-home purchase tax brackets rather than investment-property tax, while Bank of Israel mortgage LTV is capped at 70% for replacement buyers.',
+  },
+];
+---
+<Base
+  title="Israel purchase tax & apartment closing costs"
+  description="Israel Tax Authority purchase tax (mas rechisha) brackets for a single home vs investment property, lawyer fees, minimum down payment and total cash needed."
+  breadcrumbs={[{ name: 'Home', path: '/' }, { name: 'Purchase tax & closing costs in Israel', path }]}
+  jsonLd={[faqLd(faq)]}
+  lang="en"
+  dir="ltr"
+>
+  <link slot="head" rel="alternate" hreflang="en" href={new URL(path, SITE.url).href} />
+  <link slot="head" rel="alternate" hreflang="he" href={new URL('/calculators/upfront-costs/', SITE.url).href} />
+  <main id="main" class="page" lang="en" dir="ltr">
+    <Breadcrumbs crumbs={[{ name: 'Home', path: '/' }, { name: 'Purchase tax & closing costs in Israel', path }]} />
+    <article class="article">
+      <header class="article__head">
+        <h1>Israeli apartment purchase tax (<em>mas rechisha</em>) &amp; closing costs</h1>
+        <p class="page-intro__answer">{summary}</p>
+        <p class="meta-line">Last updated: <time datetime={updated}>{day(updated)}</time> · <a href="/calculators/upfront-costs/" hreflang="he" lang="he">מחשבון עלויות רכישה</a> · <a href="/calculators/purchase-tax/" hreflang="he" lang="he">מחשבון מס רכישה</a></p>
+      </header>
+      <div class="prose">
+        <h2>1. Purchase tax brackets — single home (effective {validFrom})</h2>
+        <div class="table-wrap">
+          <table class="data-table">
+            <caption>Progressive marginal brackets for an Israeli resident's single residential apartment.</caption>
+            <thead><tr><th scope="col">Price slice</th><th scope="col" class="num">Marginal tax rate</th></tr></thead>
+            <tbody>
+              {singleBrackets.map((b) => <tr><th scope="row">{b.range}</th><td class="num">{b.rate}</td></tr>)}
+            </tbody>
+          </table>
+        </div>
+
+        <h2>2. Purchase tax brackets — additional / investment apartment</h2>
+        <div class="table-wrap">
+          <table class="data-table">
+            <caption>Taxed from the first shekel (also applies generally to non-residents without aliya benefits).</caption>
+            <thead><tr><th scope="col">Price slice</th><th scope="col" class="num">Marginal tax rate</th></tr></thead>
+            <tbody>
+              {addBrackets.map((b) => <tr><th scope="row">{b.range}</th><td class="num">{b.rate}</td></tr>)}
+            </tbody>
+          </table>
+        </div>
+
+        <h2>3. Total cash needed: single home vs. investment property</h2>
+        <div class="table-wrap">
+          <table class="data-table">
+            <caption>Includes minimum down payment (25% single home / 50% investment), purchase tax, lawyer ({pct(purchaseCosts.lawyerRate, 1)} + {pct(purchaseCosts.vatRate, 0)} VAT) and {ils(midFee)} mortgage fees, excluding optional broker commission.</caption>
+            <thead>
+              <tr>
+                <th scope="col">Apartment price</th>
+                <th scope="col" class="num">Tax (single)</th>
+                <th scope="col" class="num">Total cash (single)</th>
+                <th scope="col" class="num">Tax (investment)</th>
+                <th scope="col" class="num">Total cash (investment)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr>
+                  <th scope="row">{ils(r.price)}</th>
+                  <td class="num">{ils(r.taxSingle)}</td>
+                  <td class="num">{ils(Math.ceil(r.singleCash / 1000) * 1000)}</td>
+                  <td class="num">{ils(r.taxAdd)}</td>
+                  <td class="num">{ils(Math.ceil(r.investCash / 1000) * 1000)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p>If a real-estate broker is involved, add typically {pct(purchaseCosts.brokerRate, 0)} + {pct(purchaseCosts.vatRate, 0)} VAT ({pct(purchaseCosts.brokerRate * (1 + purchaseCosts.vatRate), 2)} of the purchase price — e.g. {ils(2_500_000 * purchaseCosts.brokerRate * (1 + purchaseCosts.vatRate))} on a ₪2,500,000 purchase). Special purchase-tax reliefs for new immigrants (<em>olim</em>), disabled buyers or bereaved families are not included in the standard table above.</p>
+
+        <h2>Questions</h2>
+        {faq.map((f) => <><h3>{f.q}</h3><p>{f.a}</p></>)}
+
+        <h2>Related guides &amp; calculators</h2>
+        <ul>
+          <li><a href="/en/mortgage-eligibility-israel/">Israel mortgage LTV, PTI rules &amp; eligibility</a>: maximum loan by income and first-home steps.</li>
+          <li><a href="/en/mortgage-rates-israel/">Israel mortgage rates today</a>: Bank of Israel rate, Prime and average track rates.</li>
+          <li><a href="/en/mortgage-refinance-israel/">Refinancing a mortgage in Israel</a>: early-repayment fees, track rules and advisors.</li>
+          <li><a href="/calculators/purchase-tax/" hreflang="he">Purchase tax calculator (Hebrew)</a> and <a href="/calculators/upfront-costs/" hreflang="he">Upfront cash calculator (Hebrew)</a>.</li>
+        </ul>
+        <p><small>Sources: <a href="https://www.gov.il/he/pages/inst-01-2026">Israel Tax Authority Real Estate Taxation Execution Instruction 1/2026</a>; Bank of Israel <a href="https://www.boi.org.il/roles/supervisionregulation/nbt/nbt329/">Directive 329</a>. General information, not tax or legal advice.</small></p>
+      </div>
+    </article>
+  </main>
+</Base>

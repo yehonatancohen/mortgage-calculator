@@ -1,0 +1,182 @@
+---
+/**
+ * English reference page for Bank of Israel mortgage eligibility rules (Directive 329):
+ * max LTV by buyer type, PTI caps, max loan by monthly net income, and first-mortgage steps.
+ * Built from data/regulation.json + data/rates.json + lib/mortgage so every figure stays current.
+ */
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { benchmarkRate, datasets, limits } from '../../../lib/data';
+import { affordability } from '../../../lib/mortgage';
+import { faqLd } from '../../seo/schema';
+import { SITE } from '../../config/site';
+
+const path = '/en/mortgage-eligibility-israel/';
+const r = datasets.rates;
+const reg = datasets.regulation;
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const month = (ym: string) => `${MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
+const day = (iso: string) => `${Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
+const pct = (n: number, d = 0) => `${(n * 100).toFixed(d)}%`;
+const ils = (n: number) => `₪${Math.round(n).toLocaleString('en-US')}`;
+
+const period = month(String(r.period.value));
+const bench = benchmarkRate();
+const updated = [reg.maxLtv.firstHome.lastUpdated, reg.maxPaymentToIncome.lastUpdated, r.tracks.prime.lastUpdated].sort().at(-1)!;
+
+const ltvRows = [
+  { type: 'First / single home (dira yechida)', ltv: limits.maxLtv.firstHome, minEq: 1 - limits.maxLtv.firstHome },
+  { type: 'Replacement home / upgrader (meshaper diyur)', ltv: limits.maxLtv.replacementHome, minEq: 1 - limits.maxLtv.replacementHome },
+  { type: 'Additional / investment property', ltv: limits.maxLtv.additionalHome, minEq: 1 - limits.maxLtv.additionalHome },
+];
+
+const incomes = [15_000, 20_000, 25_000, 30_000, 40_000];
+const calcIncomeRow = (net: number) => {
+  const conservative = affordability({
+    netIncome: net,
+    obligations: 0,
+    equity: 1_000_000_000,
+    annualRate: bench,
+    months: 300,
+    maxPaymentToIncome: limits.recommendedPaymentToIncome,
+    maxLtv: limits.maxLtv.firstHome,
+  });
+  const cap40 = affordability({
+    netIncome: net,
+    obligations: 0,
+    equity: 1_000_000_000,
+    annualRate: bench,
+    months: 300,
+    maxPaymentToIncome: 0.4,
+    maxLtv: limits.maxLtv.firstHome,
+  });
+  return {
+    net,
+    payRec: Math.round(conservative.maxPayment),
+    loanRec: Math.floor(conservative.maxLoanByIncome / 1000) * 1000,
+    loan40: Math.floor(cap40.maxLoanByIncome / 1000) * 1000,
+  };
+};
+const incomeRows = incomes.map(calcIncomeRow);
+const ex25 = incomeRows.find((x) => x.net === 25_000)!;
+
+const summary = `Under Bank of Israel Directive 329, maximum mortgage loan-to-value (LTV) is ${pct(limits.maxLtv.firstHome)} for a first home, ${pct(limits.maxLtv.replacementHome)} for a replacement home and ${pct(limits.maxLtv.additionalHome)} for an investment property, with a ${pct(limits.maxPaymentToIncome)} regulatory payment-to-income (PTI) cap and a ${limits.maxTermYears}-year maximum term. At the ${period} benchmark rate (${pct(bench, 2)}), ₪25,000 monthly net income supports roughly ${ils(ex25.loanRec)} over 25 years at ${pct(limits.recommendedPaymentToIncome)} PTI.`;
+
+const faq = [
+  {
+    q: 'What is the maximum LTV (down payment requirement) for a mortgage in Israel?',
+    a: `Bank of Israel Directive 329 caps LTV at ${pct(limits.maxLtv.firstHome)} for an Israeli citizen buying a single home (${pct(1 - limits.maxLtv.firstHome)} minimum down payment), ${pct(limits.maxLtv.replacementHome)} for a replacement home when selling an existing apartment (${pct(1 - limits.maxLtv.replacementHome)} down payment), and ${pct(limits.maxLtv.additionalHome)} for an additional or investment apartment (${pct(1 - limits.maxLtv.additionalHome)} down payment). Closing costs such as purchase tax and lawyer fees must be paid from equity on top of the down payment.`,
+  },
+  {
+    q: 'What is the payment-to-income (PTI) limit in Israeli banks?',
+    a: `Directive 329 prohibits mortgages whose monthly payment exceeds ${pct(limits.maxPaymentToIncome)} of net disposable household income (net income minus payments on existing loans lasting over 18 months). Above 40% PTI, banks face a higher regulatory capital risk weight, so most banks approve between 30% and 38% of net income in practice.`,
+  },
+  {
+    q: 'How much mortgage can a couple earning ₪25,000 net get in Israel?',
+    a: `With ₪25,000 monthly net income and no other loan payments, a ${pct(limits.recommendedPaymentToIncome)} payment (${ils(ex25.payRec)}/month) supports about ${ils(ex25.loanRec)} over 25 years at the ${period} benchmark rate (${pct(bench, 2)}), or up to ${ils(ex25.loan40)} at 40% PTI. The final approved loan is the lower of the income limit and the LTV limit based on your down payment.`,
+  },
+  {
+    q: 'What are the steps and documents to get a first mortgage in Israel?',
+    a: 'Step 1: Obtain approval in principle (ishur ekroni) from 2–3 banks before signing a binding purchase contract (valid for at least 24 days on the rate framework under Bank of Israel rules). Step 2: Provide IDs (teudat zehut), last 3 monthly payslips (or tax assessments for self-employed), 3 months of bank statements, and existing loan schedules. Step 3: After signing the contract, compare standardized track mixes across banks, complete a bank property appraisal (shamaut), arrange structure and life insurance, and register the mortgage lien.',
+  },
+];
+---
+<Base
+  title="Israel mortgage LTV, PTI rules & eligibility"
+  description="Bank of Israel mortgage rules: max LTV (75% first home, 70% replacement, 50% investment), 50% PTI cap, max loan by net income and first-mortgage steps."
+  breadcrumbs={[{ name: 'Home', path: '/' }, { name: 'Mortgage eligibility in Israel', path }]}
+  jsonLd={[faqLd(faq)]}
+  lang="en"
+  dir="ltr"
+>
+  <link slot="head" rel="alternate" hreflang="en" href={new URL(path, SITE.url).href} />
+  <link slot="head" rel="alternate" hreflang="he" href={new URL('/calculators/how-much-mortgage/', SITE.url).href} />
+  <main id="main" class="page" lang="en" dir="ltr">
+    <Breadcrumbs crumbs={[{ name: 'Home', path: '/' }, { name: 'Mortgage eligibility in Israel', path }]} />
+    <article class="article">
+      <header class="article__head">
+        <h1>How much mortgage can you get in Israel? LTV, PTI rules &amp; checklist</h1>
+        <p class="page-intro__answer">{summary}</p>
+        <p class="meta-line">Last updated: <time datetime={updated}>{day(updated)}</time> · <a href="/calculators/how-much-mortgage/" hreflang="he" lang="he">מחשבון בעברית</a></p>
+      </header>
+      <div class="prose">
+        <h2>1. Loan-to-value (LTV) limits — Bank of Israel Directive 329</h2>
+        <div class="table-wrap">
+          <table class="data-table">
+            <caption>Maximum mortgage financing as a share of the lower of contract price or bank appraisal.</caption>
+            <thead>
+              <tr>
+                <th scope="col">Buyer category</th>
+                <th scope="col" class="num">Max LTV</th>
+                <th scope="col" class="num">Min down payment</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ltvRows.map((row) => (
+                <tr>
+                  <th scope="row">{row.type}</th>
+                  <td class="num">{pct(row.ltv)}</td>
+                  <td class="num">{pct(row.minEq)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p>Closing costs — purchase tax (<em>mas rechisha</em>), legal fees, brokerage and bank/appraisal fees — cannot be rolled into the mortgage above these LTV ceilings and must come from cash equity.</p>
+
+        <h2>2. Payment-to-income (PTI) &amp; track-mix rules</h2>
+        <ul>
+          <li><strong>Hard regulatory PTI ceiling ({pct(limits.maxPaymentToIncome)}):</strong> monthly mortgage repayment cannot exceed {pct(limits.maxPaymentToIncome)} of net disposable income (net household income after existing loan obligations with more than 18 months left).</li>
+          <li><strong>Capital-charge threshold (40% PTI):</strong> loans above 40% PTI carry a higher Bank of Israel capital risk weight, so banks normally price higher or cap approval at <strong>30%–38%</strong> of net income.</li>
+          <li><strong>Maximum mortgage term:</strong> {limits.maxTermYears} years (additionally limited by borrower age at maturity, typically age 75–80 depending on the bank).</li>
+          <li><strong>Track-mix limits (Directive 329):</strong> at least <strong>one-third (33.3%)</strong> of the loan must be at a fixed rate (CPI-linked or non-linked), and at most <strong>two-thirds (66.7%)</strong> may be in variable-rate tracks (including Prime and 5-year variable).</li>
+        </ul>
+
+        <h2>3. Maximum mortgage by monthly net income ({period} rates)</h2>
+        <div class="table-wrap">
+          <table class="data-table">
+            <caption>25-year Spitzer loan at the {period} non-linked benchmark rate ({pct(bench, 2)}), assuming no other debt obligations and sufficient down payment.</caption>
+            <thead>
+              <tr>
+                <th scope="col">Net household income</th>
+                <th scope="col" class="num">Monthly payment ({pct(limits.recommendedPaymentToIncome)})</th>
+                <th scope="col" class="num">Max loan ({pct(limits.recommendedPaymentToIncome)} PTI)</th>
+                <th scope="col" class="num">Max loan (40% PTI)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {incomeRows.map((row) => (
+                <tr>
+                  <th scope="row">{ils(row.net)}</th>
+                  <td class="num">{ils(row.payRec)}</td>
+                  <td class="num">{ils(row.loanRec)}</td>
+                  <td class="num">{ils(row.loan40)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <h2>4. First-mortgage steps &amp; required documents in Israel</h2>
+        <ol>
+          <li><strong>Approval in principle (<em>ishur ekroni</em>) before signing a purchase contract:</strong> apply online or by phone at 2–3 Israeli mortgage banks. Under Bank of Israel Directive 451, banks must present standardized uniform comparison tracks alongside your requested mix.</li>
+          <li><strong>Prepare standard income &amp; ID documents:</strong> Israeli ID (<em>teudat zehut</em>) with annex, last 3 payslips (<em>tlushei maskoret</em>) or CPA-certified tax assessment (<em>shuma</em>) for self-employed borrowers, last 3 months of current-account statements (<em>osh</em>), and details of any existing loans.</li>
+          <li><strong>Compare bank offers on identical track mixes:</strong> once the purchase contract is signed, send the exact same track structure to competing banks so you compare margins and total CPI-adjusted cost rather than misleading initial payments.</li>
+          <li><strong>Appraisal, insurance &amp; collateral registration:</strong> complete a certified property appraisal (<em>shamaut</em>) from the bank's list, arrange mortgage life and structure insurance (via any insurer, not necessarily the bank's agency), and sign lien registration documents with your real-estate lawyer.</li>
+        </ol>
+
+        <h2>Questions</h2>
+        {faq.map((f) => <><h3>{f.q}</h3><p>{f.a}</p></>)}
+
+        <h2>Related guides &amp; calculators</h2>
+        <ul>
+          <li><a href="/en/mortgage-rates-israel/">Israel mortgage rates today ({period})</a>: Bank of Israel rate, Prime and track averages.</li>
+          <li><a href="/en/apartment-purchase-costs-israel/">Purchase tax &amp; closing costs in Israel</a>: single-home vs. investment brackets and cash needed.</li>
+          <li><a href="/en/mortgage-refinance-israel/">Refinancing a mortgage in Israel</a>: early-repayment fees, track rules and advisors.</li>
+          <li><a href="/calculators/how-much-mortgage/" hreflang="he">Affordability calculator (Hebrew)</a> and <a href="/calculators/offer-compare/" hreflang="he">Bank offer comparison calculator (Hebrew)</a>.</li>
+        </ul>
+        <p><small>Sources: Bank of Israel <a href="https://www.boi.org.il/roles/supervisionregulation/nbt/nbt329/">Proper Conduct of Banking Business Directive 329</a> &amp; <a href="https://www.boi.org.il/media/utld2tgp/451.pdf">Directive 451</a>; <a href={r.tracks.prime.source}>monthly housing-loan rate tables</a>. General information, not financial advice.</small></p>
+      </div>
+    </article>
+  </main>
+</Base>
