@@ -59,13 +59,13 @@ export async function postWebhook(env: Env, url: string, payload: unknown): Prom
   }
 }
 
-function leadEmailHtml(l: LeadSummary, intro: string) {
+function leadEmailHtml(l: LeadSummary, intro: string, ctaLabel = 'עדכון סטטוס הליד', footerNote = `הליד בלעדי לך. ${SITE.brand}`) {
   const rows = l.lines.map(([k, v]) => `<tr><td style="padding:4px 0 4px 16px;color:#4a545a">${esc(k)}</td><td style="padding:4px 0">${esc(v)}</td></tr>`).join('');
   return `<div dir="rtl" style="font-family:Arial,sans-serif;font-size:15px;color:#171f25;line-height:1.5">
   <p>${esc(intro)}</p>
   <table style="border-collapse:collapse">${rows}</table>
-  <p style="margin-top:20px"><a href="${esc(l.statusUrl)}" style="background:#005971;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">עדכון סטטוס הליד</a></p>
-  <p style="color:#5f686d;font-size:13px">הליד בלעדי לך. ${esc(SITE.brand)}</p></div>`;
+  <p style="margin-top:20px"><a href="${esc(l.statusUrl)}" style="background:#005971;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">${esc(ctaLabel)}</a></p>
+  <p style="color:#5f686d;font-size:13px">${esc(footerNote)}</p></div>`;
 }
 
 export async function notifyAdvisor(env: Env, advisor: { email: string | null; webhook_url: string | null }, l: LeadSummary): Promise<AdvisorDeliveryResult> {
@@ -90,7 +90,12 @@ export async function notifyAdvisor(env: Env, advisor: { email: string | null; w
 
 export async function notifyAdminReview(env: Env, l: LeadSummary, adminUrl: string, intro = 'ליד ממתין לבדיקה ידנית.') {
   if (!env.ADMIN_EMAIL) return true;
-  return sendEmail(env, env.ADMIN_EMAIL, `ליד לבדיקה ידנית (${l.tier}, ${l.score ?? '—'})`, leadEmailHtml({ ...l, statusUrl: adminUrl }, intro));
+  return sendEmail(
+    env,
+    env.ADMIN_EMAIL,
+    `ליד לבדיקה ידנית (${l.tier}, ${l.score ?? '—'})`,
+    leadEmailHtml({ ...l, statusUrl: adminUrl }, intro, 'פתיחת לידים ממתינים בלוח הניהול', SITE.brand),
+  );
 }
 
 /** Owner test mode: the same email the advisor would get, sent to ADMIN_EMAIL instead. No

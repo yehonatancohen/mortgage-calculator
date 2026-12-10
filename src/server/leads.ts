@@ -598,14 +598,14 @@ export async function storeAndDeliver(
       // Revert to 'held' so the lead isn't lost and doesn't burn the advisor's trial quota.
       await env.DB.prepare(`UPDATE leads SET status = 'held', advisor_id = NULL, delivered_at = NULL WHERE id = ?1`).bind(id).run();
       await logEvent(env, id, 'notify_failed', { advisorId: advisor.id, ...r, emailConfigured: Boolean(env.RESEND_API_KEY && env.EMAIL_FROM) });
-      await notifyAdminReview(env, summary, `${origin}/admin/?status=held`, 'שליחת ליד דרגה A ליועץ נכשלה — הליד הועבר להמתנה בניהול.');
+      await notifyAdminReview(env, summary, 'https://admin.tachles-mashkanta.co.il/leads/?status=held', 'שליחת ליד דרגה A ליועץ נכשלה — הליד הועבר להמתנה בניהול.');
     }
   } else if (status === 'held') {
     const intro =
       heldReason === 'no_available_advisor'
         ? 'ליד דרגה A ממתין להקצאה — אין כרגע יועץ פעיל עם מכסה פנויה.'
         : 'ליד ממתין לבדיקה ידנית.';
-    await notifyAdminReview(env, summary, `${origin}/admin/?status=held`, intro);
+    await notifyAdminReview(env, summary, 'https://admin.tachles-mashkanta.co.il/leads/?status=held', intro);
   }
   return { id };
 }

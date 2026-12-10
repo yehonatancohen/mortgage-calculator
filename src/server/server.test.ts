@@ -232,9 +232,16 @@ describe('advisor notifications & multi-advisor trial quotas', () => {
   });
 
   it('holds Tier A leads when no advisor is configured, round-robins across trial advisors, and enforces max_leads', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })));
+    const adminEmails: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: unknown, init?: RequestInit) => {
+        adminEmails.push(String(init?.body ?? ''));
+        return new Response('{}', { status: 200 });
+      }),
+    );
     const DB = createMockD1();
-    const env = { DB, RESEND_API_KEY: 're_test', EMAIL_FROM: 'leads@tachles-mashkanta.co.il' } as Env;
+    const env = { DB, RESEND_API_KEY: 're_test', EMAIL_FROM: 'leads@tachles-mashkanta.co.il', ADMIN_EMAIL: 'owner@example.com' } as Env;
 
     const makeValidLead = (phoneSuffix: number) => {
       const v = validateLead({ ...base, phone: `050-123-45${String(phoneSuffix).padStart(2, '0')}` });
@@ -244,11 +251,12 @@ describe('advisor notifications & multi-advisor trial quotas', () => {
       return { lead: v.value, computed };
     };
 
-    // 1. No advisor configured yet -> Tier A lead is held (not silently marked delivered to nobody!)
+    // 1. No advisor configured yet -> Tier A lead is held and owner alert links directly to admin.tachles-mashkanta.co.il/leads/?status=held
     const first = makeValidLead(1);
     const { id: heldId } = await storeAndDeliver(env, 'https://tachles-mashkanta.co.il', first.lead, first.computed, false, { userAgent: 'ua', ipHash: 'ip1' });
     const heldRow = await DB.prepare('SELECT tier, status, advisor_id FROM leads WHERE id = ?1').bind(heldId).first<{ tier: string; status: string; advisor_id: string | null }>();
     expect(heldRow).toEqual({ tier: 'A', status: 'held', advisor_id: null });
+    expect(adminEmails[0]).toContain('https://admin.tachles-mashkanta.co.il/leads/?status=held');
 
     // 2. Add two trial advisors with max_leads = 2 each
     await DB.prepare(`INSERT INTO advisors (id, name, email, active, max_leads) VALUES ('adv1', 'יועץ 1', 'a1@example.com', 1, 2)`).run();
