@@ -28,6 +28,7 @@ const groups = [
       ['/privacy/', 'מדיניות פרטיות'],
       ['/terms/', 'תנאי שימוש'],
       ['/accessibility/', 'הצהרת נגישות'],
+      ['https://www.youtube.com/channel/UCEke4C4i956r_GIjzxPFBkg', 'ערוץ ה־YouTube שלנו'],
     ],
   },
 ];
@@ -45,7 +46,7 @@ const groups = [
     {groups.map((g) => (
       <nav class="site-footer__group" aria-label={g.title}>
         <h2>{g.title}</h2>
-        <ul>{g.links.map(([href, label]) => <li><a href={href}>{label}</a></li>)}</ul>
+        <ul>{g.links.map(([href, label]) => <li><a href={href} rel={href.startsWith('http') ? 'noopener' : undefined}>{label}</a></li>)}</ul>
       </nav>
     ))}
   </div>
