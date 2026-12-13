@@ -3,33 +3,12 @@
  * /og/index.png is the home page; /og/calculators/monthly-payment.png, etc.
  */
 import type { APIRoute, GetStaticPaths } from 'astro';
-import fs from 'node:fs';
-import { Resvg, type ResvgRenderOptions } from '@resvg/resvg-js';
-import { decompress } from 'wawoff2';
 import { SITE } from '../../config/site';
 import { allPages, type PageEntry } from '../../seo/pages';
+import { esc, loadLogo, renderPng } from '../../seo/renderPng';
 
 export const getStaticPaths: GetStaticPaths = async () =>
   (await allPages()).map((p) => ({ params: { slug: p.path === '/' ? 'index' : p.path.replace(/^\/|\/$/g, '') }, props: { page: p } }));
-
-let fonts: Buffer[] | null = null;
-async function loadFonts() {
-  if (fonts) return fonts;
-  const base = 'node_modules/@fontsource/heebo/files/';
-  const files = ['hebrew-700', 'latin-700', 'hebrew-400', 'latin-400'].map((f) => `${base}heebo-${f}-normal.woff2`);
-  fonts = await Promise.all(files.map(async (f) => Buffer.from(await decompress(fs.readFileSync(f)))));
-  return fonts;
-}
-
-let logoDataUri: string | null = null;
-function loadLogo() {
-  if (logoDataUri) return logoDataUri;
-  const buf = fs.readFileSync('public/logo-icon.png');
-  logoDataUri = `data:image/png;base64,${buf.toString('base64')}`;
-  return logoDataUri;
-}
-
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
 /** Greedy word wrap by character budget (Hebrew glyphs are close to uniform width in Heebo). */
 function wrap(text: string, max: number, lines: number): string[] {
@@ -66,9 +45,4 @@ function svg(p: PageEntry) {
 </svg>`;
 }
 
-export const GET: APIRoute = async ({ props }) => {
-  // fontBuffers is supported at runtime (resvg-js ≥ 2.5) but missing from the published types.
-  const opts = { font: { fontBuffers: await loadFonts(), loadSystemFonts: false, defaultFontFamily: 'Heebo' }, fitTo: { mode: 'width', value: 1200 } } as unknown as ResvgRenderOptions;
-  const r = new Resvg(svg(props.page as PageEntry), opts);
-  return new Response(new Uint8Array(r.render().asPng()), { headers: { 'content-type': 'image/png' } });
-};
+export const GET: APIRoute = async ({ props }) => renderPng(svg(props.page as PageEntry), 1200);

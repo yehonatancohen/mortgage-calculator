@@ -12,6 +12,11 @@
   ! Content-Security-Policy
   Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; frame-ancestors *; base-uri 'self'; form-action 'self'
 
+# Image widgets on other sites (src/config/widgets.ts): redrawn on every deploy, so a short cache.
+/widgets/*
+  Cache-Control: public, max-age=3600
+  Access-Control-Allow-Origin: *
+
 /embed.js
   Cache-Control: public, max-age=3600
   Access-Control-Allow-Origin: *

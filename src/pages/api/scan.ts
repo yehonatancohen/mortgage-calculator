@@ -1,5 +1,5 @@
 /**
- * POST /api/scan/: body = the raw file (a photo or PDF of the mortgage report), at most 8MB.
+ * POST /api/scan/ (a report) or /api/scan/?kind=offer (a bank's offer, for the offer comparison): body = the raw file (a photo or PDF of the mortgage report), at most 8MB.
  * Returns { ok: true, result } with numbers only, or { ok: false, reason }.
  *
  * Spend and abuse limits (each scan is a paid Gemini call, roughly $0.002):
@@ -10,13 +10,13 @@
 import type { APIRoute } from 'astro';
 import { getEnv } from '../../server/env';
 import { ipHash, json, rateLimit, sameOrigin } from '../../server/guard';
-import { pdfPageCount, SCAN_MAX_BYTES, SCAN_MAX_PDF_BYTES, SCAN_MAX_PDF_PAGES, scanReport, sniffMime } from '../../server/scan';
+import { pdfPageCount, SCAN_MAX_BYTES, SCAN_MAX_PDF_BYTES, SCAN_MAX_PDF_PAGES, scanOffer, scanReport, sniffMime } from '../../server/scan';
 
 export const prerender = false;
 
 const GLOBAL_DAILY = 300;
 
-export const POST: APIRoute = async ({ request }) => {
+export const POST: APIRoute = async ({ request, url }) => {
   const env = getEnv();
   if (!sameOrigin(request)) return json({ ok: false, reason: 'forbidden' }, 403);
   if (!env.GEMINI_API_KEY) return json({ ok: false, reason: 'unavailable' }, 503);
@@ -44,7 +44,7 @@ export const POST: APIRoute = async ({ request }) => {
     return json({ ok: false, reason: 'busy' }, 429);
   }
 
-  const result = await scanReport(env, bytes, mime);
+  const result = await (url.searchParams.get('kind') === 'offer' ? scanOffer : scanReport)(env, bytes, mime);
   if (typeof result === 'string') return json({ ok: false, reason: result === 'not_configured' ? 'unavailable' : 'failed' }, 502);
   if (!result.recognized) return json({ ok: false, reason: 'not_recognized' });
   return json({ ok: true, result });

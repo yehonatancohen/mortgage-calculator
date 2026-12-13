@@ -1,0 +1,11 @@
+---
+import EmbedLayout from '../../layouts/EmbedLayout.astro';
+import UpfrontCostsCard from '../../components/calcs/UpfrontCostsCard.astro';
+import { upfrontOpts } from '../../../lib/data';
+import type { UpfrontState } from '../../ui/calcs';
+
+const initial: UpfrontState = { price: 2_000_000, type: 'firstHome', broker: 'no' };
+---
+<EmbedLayout title="כמה מזומן צריך לדירה" fullPath="/calculators/upfront-costs/">
+  <UpfrontCostsCard initial={initial} opts={upfrontOpts} />
+</EmbedLayout>

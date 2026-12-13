@@ -1,0 +1,63 @@
+---
+/** The down payment and buying costs calculator card. Used by /calculators/upfront-costs/ and the
+ * embeddable /embed/upfront-costs/ (other sites' iframes), so both always show the same numbers. */
+import AmountField from '../AmountField.astro';
+import Icon from '../Icon.astro';
+import { upfrontView, type UpfrontOpts, type UpfrontState } from '../../ui/calcs';
+
+interface Props {
+  initial: UpfrontState;
+  opts: UpfrontOpts;
+}
+const { initial, opts } = Astro.props;
+const v = upfrontView(initial, opts);
+---
+<div class="card calc-card" data-calc="upfront-costs">
+  <script type="application/json" data-calc-data set:html={JSON.stringify({ initial, opts })} />
+  <p class="visually-hidden" aria-live="polite" data-announce></p>
+  <div class="calc-card__fields">
+    <AmountField name="price" label="מחיר הדירה" value={initial.price} min={500_000} max={10_000_000} step={50_000} textMin={10_000} textMax={100_000_000} shorthand="balance" scale={['₪500K', '₪10M']} />
+    <fieldset class="field question question--inline">
+      <legend class="field__label" id="upfront-type">סוג הרכישה</legend>
+      <div class="chips" role="radiogroup" aria-labelledby="upfront-type" data-chips="type">
+        <button type="button" class="chip" role="radio" aria-checked="true" data-answer="firstHome"><Icon name="check" class="chip__check" />דירה ראשונה</button>
+        <button type="button" class="chip" role="radio" aria-checked="false" data-answer="replacementHome"><Icon name="check" class="chip__check" />דירה חלופית</button>
+        <button type="button" class="chip" role="radio" aria-checked="false" data-answer="additionalHome"><Icon name="check" class="chip__check" />דירה נוספת</button>
+      </div>
+    </fieldset>
+    <fieldset class="field question question--inline">
+      <legend class="field__label" id="upfront-broker">תיווך</legend>
+      <div class="chips" role="radiogroup" aria-labelledby="upfront-broker" data-chips="broker">
+        <button type="button" class="chip" role="radio" aria-checked="true" data-answer="no"><Icon name="check" class="chip__check" />בלי מתווך</button>
+        <button type="button" class="chip" role="radio" aria-checked="false" data-answer="yes"><Icon name="check" class="chip__check" />עם מתווך</button>
+      </div>
+    </fieldset>
+  </div>
+  <div class="calc-card__out">
+    <div class="result">
+      <p class="result__label">מזומן נדרש ביום הרכישה</p>
+      <p class="result__figure result__figure--neutral" data-out="cash" data-count style={`--chars: ${v.out.cash!.length}`}>{v.out.cash}</p>
+    </div>
+    <dl class="kv" data-summary>
+      <div><dt>הון עצמי מינימלי</dt><dd data-out="equity">{v.out.equity}</dd></div>
+      <div><dt>משכנתא מרבית</dt><dd data-out="loan">{v.out.loan}</dd></div>
+      <div><dt>מס רכישה</dt><dd data-out="tax">{v.out.tax}</dd></div>
+      <div><dt>עורך דין (כולל מע"מ)</dt><dd data-out="lawyer">{v.out.lawyer}</dd></div>
+      <div><dt>תיווך (כולל מע"מ)</dt><dd data-out="broker">{v.out.broker}</dd></div>
+      <div><dt>שמאות ופתיחת תיק</dt><dd data-out="fees">{v.out.fees}</dd></div>
+      <div><dt>סך העלויות</dt><dd data-out="costs">{v.out.costs}</dd></div>
+      <div><dt>מזומן כשיעור מהמחיר</dt><dd data-out="share">{v.out.share}</dd></div>
+    </dl>
+    <p class="disclaimer">הערכה בלבד. עלויות עורך דין ותיווך הן אומדן שוק, לא תעריף. <a href="/methodology/">איך חישבנו</a></p>
+  </div>
+</div>
+
+<script>
+  import { initCalc } from '../../scripts/calc';
+  import { upfrontView, type UpfrontOpts, type UpfrontState } from '../../ui/calcs';
+  const root = document.querySelector<HTMLElement>('[data-calc="upfront-costs"]');
+  if (root) {
+    const { initial, opts } = JSON.parse(root.querySelector('[data-calc-data]')!.textContent!) as { initial: UpfrontState; opts: UpfrontOpts };
+    initCalc(root, initial, (s) => upfrontView(s, opts));
+  }
+</script>

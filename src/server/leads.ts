@@ -211,22 +211,23 @@ export function formatStoredLeadLines(
       const resA = (results.a ?? {}) as Partial<OfferResult>;
       const resB = (results.b ?? {}) as Partial<OfferResult>;
       const inflation = Number(inputs.inflation ?? results.inflation ?? 2);
+      const second = inputs.market === true ? 'ממוצע בנק ישראל' : 'הצעה ב';
       const lines: [string, string][] = [['סוג פנייה', 'השוואת הצעות משכנתא']];
       if (aTracks.length > 0 && Number(resA.amount ?? 0) > 0) {
         lines.push(['הצעה א — סיכום', formatOfferSummary(resA)]);
         lines.push(['הצעה א — מסלולים', formatOfferTracksText(aTracks)]);
       }
       if (bTracks.length > 0 && Number(resB.amount ?? 0) > 0) {
-        lines.push(['הצעה ב — סיכום', formatOfferSummary(resB)]);
-        lines.push(['הצעה ב — מסלולים', formatOfferTracksText(bTracks)]);
+        lines.push([`${second} — סיכום`, formatOfferSummary(resB)]);
+        lines.push([`${second} — מסלולים`, formatOfferTracksText(bTracks)]);
       }
       lines.push(['הנחת אינפלציה בחישוב', `${inflation}%`]);
       if (Number(resA.amount ?? 0) > 0 && Number(resB.amount ?? 0) > 0) {
         const totalA = Number(resA.totalPaid ?? 0);
         const totalB = Number(resB.totalPaid ?? 0);
-        const cheaper = totalA <= totalB ? 'הצעה א' : 'הצעה ב';
+        const cheaper = totalA <= totalB ? 'הצעה א' : second;
         const gap = Math.round(Math.abs(totalA - totalB));
-        lines.push(['פער בסך התשלומים', `${cheaper} זולה ב־${formatILS(gap)}`]);
+        lines.push(['פער בסך התשלומים', `${cheaper} ${cheaper === 'ממוצע בנק ישראל' ? 'זול' : 'זולה'} ב־${formatILS(gap)}`]);
       }
       return lines;
     }
@@ -338,7 +339,7 @@ export function computeBuyer(raw: Record<string, unknown>, phoneVerified: boolea
     const loan = Math.max(resA.amount, resB.amount);
     if (loan <= 0) return null;
     const t = tierBuyerLead({ loan, phoneVerified, timing }, scoring);
-    const inputs: Record<string, unknown> = { source: 'offerCompare', a, b, inflation };
+    const inputs: Record<string, unknown> = { source: 'offerCompare', a, b, inflation, ...(raw.market === true ? { market: true } : {}) };
     const resultsRecord: Record<string, unknown> = { a: resA, b: resB, inflation };
     const lines = formatStoredLeadLines('buyer', inputs, resultsRecord);
     return { inputs, results: resultsRecord, score: null, scoreDetail: t, tier: t.tier, lines };

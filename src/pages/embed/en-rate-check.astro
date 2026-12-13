@@ -1,0 +1,57 @@
+---
+/** English "is my mortgage rate above or below average?" widget for other sites. Same data as /embed/rate-check/. */
+import EmbedLayout from '../../layouts/EmbedLayout.astro';
+import { datasets } from '../../../lib/data';
+
+const r = datasets.rates;
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const ym = String(r.period.value);
+const period = `${MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
+const prime = r.policyRate.value + 1.5;
+const tracks = [
+  { id: 'fixedUnlinked', label: 'Fixed, not CPI-linked', avg: r.tracks.fixedUnlinked.value },
+  { id: 'prime', label: 'Prime track', avg: r.tracks.prime.value },
+  { id: 'variableUnlinked5y', label: 'Variable every 5 years, not CPI-linked', avg: r.tracks.variableUnlinked5y.value },
+  { id: 'fixedLinked', label: 'Fixed, CPI-linked (real rate)', avg: r.tracks.fixedLinked.value },
+  { id: 'variableLinked5y', label: 'Variable every 5 years, CPI-linked (real rate)', avg: r.tracks.variableLinked5y.value },
+];
+const initialText = `Type the rate you were offered to compare it with the ${period} average (on ₪1,000,000 over 25 years).`;
+---
+<EmbedLayout title="Israel mortgage rate check" fullPath="/en/mortgage-rates-israel/" lang="en">
+  <section class="card calc-card en-embed" data-en-rate data-tracks={JSON.stringify(tracks)} data-initial={initialText}>
+    <h2>Offered a mortgage rate in Israel? Compare it with the average</h2>
+    <dl class="rate-strip">
+      <div><dt>Bank of Israel rate</dt><dd>{r.policyRate.value.toFixed(2)}%</dd></div>
+      <div><dt>Prime rate</dt><dd>{prime.toFixed(2)}%</dd></div>
+      <div><dt>Fixed, not linked</dt><dd>{r.tracks.fixedUnlinked.value.toFixed(2)}%</dd><small>average, {period}</small></div>
+    </dl>
+    <form class="offer-check">
+      <label>Track<select name="track">{tracks.map((t) => <option value={t.id}>{t.label}</option>)}</select></label>
+      <label>The rate you were offered (%)<input name="rate" type="number" inputmode="decimal" step="0.01" min="0" max="20" /></label>
+      <p class="offer-check__out" aria-live="polite" data-out>{initialText}</p>
+    </form>
+    <p class="disclaimer">Source: Bank of Israel averages for new housing loans. Your own rate depends on loan-to-value, repayment-to-income ratio and term.</p>
+  </section>
+</EmbedLayout>
+
+<script>
+  import { formatILS, payment } from '../../../lib/mortgage';
+  const root = document.querySelector<HTMLElement>('[data-en-rate]');
+  if (root) {
+    const tracks = JSON.parse(root.dataset.tracks!) as { id: string; label: string; avg: number }[];
+    const out = root.querySelector<HTMLElement>('[data-out]')!;
+    const update = () => {
+      const id = (root.querySelector('[name="track"]') as unknown as { value: string }).value;
+      const t = tracks.find((x) => x.id === id)!;
+      const rate = Number(root.querySelector<HTMLInputElement>('[name="rate"]')!.value);
+      if (!(rate > 0 && rate <= 20)) { out.textContent = root.dataset.initial!; return; }
+      const gap = Math.round((rate - t.avg) * 100) / 100;
+      const monthly = formatILS(Math.round(Math.abs(payment(1_000_000, rate / 100, 300) - payment(1_000_000, t.avg / 100, 300))));
+      out.textContent = gap === 0
+        ? `Exactly the average for this track (${t.avg.toFixed(2)}%).`
+        : `${rate.toFixed(2)}% is ${Math.abs(gap).toFixed(2)} points ${gap < 0 ? 'below' : 'above'} the average for this track (${t.avg.toFixed(2)}%). On ₪1,000,000 over 25 years that is about ${monthly} a month ${gap < 0 ? 'less' : 'more'} than at the average rate.`;
+    };
+    root.addEventListener('input', update);
+    root.addEventListener('submit', (e) => e.preventDefault());
+  }
+</script>

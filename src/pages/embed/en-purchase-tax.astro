@@ -1,0 +1,59 @@
+---
+/** English purchase-tax (mas rechisha) calculator for other sites. Same engine and data as
+ * /embed/purchase-tax/; plain inputs because AmountField's hints are in Hebrew. */
+import EmbedLayout from '../../layouts/EmbedLayout.astro';
+import { datasets, purchaseTaxBrackets } from '../../../lib/data';
+import { taxView, type TaxState } from '../../ui/calcs';
+
+const tables = { singleHome: purchaseTaxBrackets.singleHome, additionalHome: purchaseTaxBrackets.additionalHome };
+const initial: TaxState = { price: 2_500_000, type: 'singleHome' };
+const v = taxView(initial, tables, 'Above');
+const until = datasets.purchaseTax.additionalHome.validUntil.value.split('-').map(Number).reverse().join('.');
+---
+<EmbedLayout title="Israel purchase tax calculator" fullPath="/en/apartment-purchase-costs-israel/" lang="en">
+  <section class="card calc-card en-embed" data-en-tax data-tables={JSON.stringify(tables)}>
+    <h2>Israel purchase tax calculator (mas rechisha)</h2>
+    <form class="offer-check">
+      <label>Apartment price (₪)<input name="price" inputmode="numeric" autocomplete="off" value={initial.price.toLocaleString('en-US')} /></label>
+      <label>You are buying
+        <select name="type"><option value="singleHome">A single home (Israeli resident)</option><option value="additionalHome">An additional home</option></select>
+      </label>
+    </form>
+    <p class="en-embed__total" aria-live="polite">Estimated purchase tax: <strong data-total>{v.out.total}</strong></p>
+    <p class="en-embed__meta">Effective rate: <span data-effective>{v.out.effective}</span> · Price including tax: <span data-net>{v.out.net}</span></p>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th scope="col">Bracket</th><th scope="col" class="num">Rate</th><th scope="col" class="num">Tax</th></tr></thead>
+        <tbody data-lines>{v.rows!.lines!.map(([range, rate, , tax]) => <tr><th scope="row">{range}</th><td class="num">{rate}</td><td class="num">{tax}</td></tr>)}</tbody>
+      </table>
+    </div>
+    <p class="disclaimer">Estimate from Israel Tax Authority brackets, before special reliefs (such as the one for new immigrants). Buyers who are not Israeli residents usually pay the additional-home rates. The additional-home brackets are a temporary order until {until}.</p>
+  </section>
+</EmbedLayout>
+
+<script>
+  import { taxView, type TaxState } from '../../ui/calcs';
+  import { parseAmount, type TaxBracket } from '../../../lib/mortgage';
+  const root = document.querySelector<HTMLElement>('[data-en-tax]');
+  if (root) {
+    const tables = JSON.parse(root.dataset.tables!) as Record<TaxState['type'], TaxBracket[]>;
+    const price = root.querySelector<HTMLInputElement>('[name="price"]')!;
+    const type = root.querySelector<HTMLElement>('[name="type"]') as unknown as { value: TaxState['type'] };
+    const set = (sel: string, t: string) => { root.querySelector(sel)!.textContent = t; };
+    const update = () => {
+      const v = taxView({ price: Math.min(parseAmount(price.value) ?? 0, 100_000_000), type: type.value }, tables, 'Above');
+      set('[data-total]', v.out.total!);
+      set('[data-effective]', v.out.effective!);
+      set('[data-net]', v.out.net!);
+      root.querySelector('[data-lines]')!.replaceChildren(...v.rows!.lines!.map(([range, rate, , tax]) => {
+        const tr = document.createElement('tr');
+        tr.appendChild(Object.assign(document.createElement('th'), { scope: 'row', textContent: range! }));
+        [rate, tax].forEach((c) => tr.appendChild(Object.assign(document.createElement('td'), { className: 'num', textContent: c! })));
+        return tr;
+      }));
+    };
+    root.addEventListener('input', update);
+    root.addEventListener('submit', (e) => e.preventDefault());
+    price.addEventListener('blur', () => { const n = parseAmount(price.value); if (n) price.value = n.toLocaleString('en-US'); });
+  }
+</script>

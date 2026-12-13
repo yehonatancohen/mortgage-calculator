@@ -3,6 +3,7 @@
  * to POST /api/scan/ (src/pages/api/scan.ts) and hands back the numbers. PDFs go as they are.
  * Re-encoding the photo through a canvas also strips its EXIF data (location, device).
  */
+import type { OfferTrack } from '../../lib/mortgage';
 import type { TrackState } from '../ui/refinanceView';
 
 export interface ScanResult {
@@ -12,7 +13,10 @@ export interface ScanResult {
   years?: number;
   reportedFee?: number;
 }
-export type ScanOutcome = { ok: true; result: ScanResult } | { ok: false; reason: string };
+export interface OfferScanResult {
+  tracks: (Omit<OfferTrack, 'years'> & { years?: number })[];
+}
+export type ScanOutcome<T = ScanResult> = { ok: true; result: T } | { ok: false; reason: string };
 
 const MAX_BYTES = 8 * 1024 * 1024;
 const MAX_SIDE = 2000;
@@ -32,7 +36,11 @@ async function shrinkImage(file: File): Promise<Blob | null> {
   }
 }
 
-export async function scanFile(file: File): Promise<ScanOutcome> {
+export const scanFile = (file: File) => upload<ScanResult>(file, '/api/scan/');
+/** A bank's offer, for the offer comparison. */
+export const scanOfferFile = (file: File) => upload<OfferScanResult>(file, '/api/scan/?kind=offer');
+
+async function upload<T>(file: File, url: string): Promise<ScanOutcome<T>> {
   let body: Blob | null;
   if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) body = file;
   else if (file.type.startsWith('image/') || file.type === '') body = await shrinkImage(file);
@@ -41,8 +49,8 @@ export async function scanFile(file: File): Promise<ScanOutcome> {
   if (body === file && file.size > 3 * 1024 * 1024) return { ok: false, reason: 'too_large' };
   if (body.size > MAX_BYTES) return { ok: false, reason: 'too_large' };
   try {
-    const res = await fetch('/api/scan/', { method: 'POST', body, headers: { 'content-type': 'application/octet-stream' } });
-    const data = (await res.json()) as ScanOutcome;
+    const res = await fetch(url, { method: 'POST', body, headers: { 'content-type': 'application/octet-stream' } });
+    const data = (await res.json()) as ScanOutcome<T>;
     return data && typeof data === 'object' && 'ok' in data ? data : { ok: false, reason: 'failed' };
   } catch {
     return { ok: false, reason: 'network' };

@@ -5,21 +5,26 @@
  */
 import {
   affordability,
+  cpiGrowthSince,
   equalPrincipalSchedule,
   estimateFixedTrackFee,
   formatILS,
   formatNumber,
   formatPercent,
   indexedSpitzer,
+  linkagePart,
   partialPrepayment,
   payment,
   purchaseTax,
   upfrontCosts,
   spitzerSchedule,
   yearly,
+  type CpiMonth,
   type PrepaymentFeeParams,
   type TaxBracket,
 } from '../../lib/mortgage';
+
+import { hebrewMonth } from './dates';
 
 export interface CalcView {
   out: Record<string, string>;
@@ -92,7 +97,7 @@ export interface TaxState {
   price: number;
   type: 'singleHome' | 'additionalHome';
 }
-export function taxView(s: TaxState, tables: Record<TaxState['type'], TaxBracket[]>): CalcView {
+export function taxView(s: TaxState, tables: Record<TaxState['type'], TaxBracket[]>, above = 'מעל'): CalcView {
   const t = purchaseTax(s.price, tables[s.type]);
   return {
     out: {
@@ -102,7 +107,7 @@ export function taxView(s: TaxState, tables: Record<TaxState['type'], TaxBracket
     },
     rows: {
       lines: t.lines.map((l) => [
-        l.to === Infinity ? `מעל ${formatILS(l.from)}` : `${formatILS(l.from)}–${formatILS(l.to)}`,
+        l.to === Infinity ? `${above} ${formatILS(l.from)}` : `${formatILS(l.from)}–${formatILS(l.to)}`,
         formatPercent(l.rate, 1),
         formatILS(Math.round(l.taxable)),
         formatILS(Math.round(l.tax)),
@@ -245,6 +250,34 @@ export function cpiView(s: CpiState): CalcView {
       }),
     },
     counts: { extra: Math.round(extra) },
+  };
+}
+
+/* ---------- CPI: how much of today's balance is indexation ---------- */
+export interface CpiSinceState {
+  balance: number;
+  /** Month the loan was taken, "2021-06". */
+  taken: string;
+}
+export function cpiSinceView(s: CpiSinceState, series: readonly CpiMonth[]): CalcView & { share: string } {
+  const [y = 0, m = 0] = s.taken.split('-').map(Number);
+  const g = cpiGrowthSince(series, y, m);
+  if (!g) return { out: { part: '—', without: '—', growth: '—', line: 'בחרו חודש מתוך הרשימה.' }, share: '' };
+  const part = Math.round(linkagePart(s.balance, g.cumulativePct) / 100) * 100;
+  const month = hebrewMonth(s.taken);
+  const growth = formatPercent(g.cumulativePct / 100, 1);
+  const up = part > 0;
+  return {
+    out: {
+      part: formatILS(part),
+      without: formatILS(s.balance - part),
+      growth,
+      line: up
+        ? `מתוך ${formatILS(s.balance)} שאתם חייבים היום, כ־${formatILS(part)} הם הצמדה למדד.`
+        : `המדד לא עלה מאז ${month}, ולכן ההצמדה לא הגדילה את היתרה.`,
+    },
+    counts: { part },
+    share: up ? `מתוך ${formatILS(s.balance)} שנשארו במסלול צמוד מ${month}, כ־${formatILS(part)} הם הצמדה למדד. כך בודקים כמה זה אצלכם:` : '',
   };
 }
 

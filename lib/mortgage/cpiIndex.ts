@@ -39,3 +39,17 @@ export function cpiActualGrowth(series: readonly CpiMonth[], monthsBack: number)
     toMonth: to.month,
   };
 }
+
+/** Same as cpiActualGrowth, from a given month to the latest one. Null when the month is outside the series. */
+export function cpiGrowthSince(series: readonly CpiMonth[], year: number, month: number): CpiActualGrowth | null {
+  const i = series.findIndex((m) => m.year === year && m.month === month);
+  return i < 0 || i >= series.length - 1 ? null : cpiActualGrowth(series, series.length - 1 - i);
+}
+
+/**
+ * How much of today's balance on a CPI-linked track is indexation. The balance is (what would be
+ * owed without linkage) x (1 + g), where g is the CPI rise since the loan was taken, so the linkage part
+ * is balance x g / (1 + g). It holds for any rate, term or earlier partial repayment, because each
+ * of those changes both sides by the same factor. This is the "הפרשי הצמדה" idea in bank reports.
+ */
+export const linkagePart = (balance: number, growthPct: number) => (balance * growthPct) / (100 + growthPct);

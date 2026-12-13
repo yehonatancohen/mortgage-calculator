@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pdfPageCount, sanitizeScan, sniffMime } from './scan';
+import { pdfPageCount, sanitizeOfferScan, sanitizeScan, sniffMime } from './scan';
 
 describe('sniffMime', () => {
   const b = (...n: number[]) => new Uint8Array([...n, ...new Array(16).fill(0)]);
@@ -96,5 +96,24 @@ describe('pdfPageCount', () => {
   it('counts page objects but not the /Pages tree node', () => {
     const pdf = new TextEncoder().encode('%PDF-1.7 1 0 obj <</Type /Pages /Count 2>> 2 0 obj <</Type /Page>> 3 0 obj <</Type/Page /Parent 1 0 R>>');
     expect(pdfPageCount(pdf)).toBe(2);
+  });
+});
+
+describe('sanitizeOfferScan', () => {
+  it('keeps the linked/unlinked distinction, and leaves a missing term for the person to fill', () => {
+    const tracks = [
+      { type: 'prime', amount: 400000, rate: 4.15, years: 25 },
+      { type: 'fixedLinked', amount: 300000.4, rate: 3.333 },
+    ];
+    expect(sanitizeOfferScan({ recognized: true, tracks })).toEqual({
+      recognized: true,
+      tracks: [{ type: 'prime', amount: 400000, rate: 4.15, years: 25 }, { type: 'fixedLinked', amount: 300000, rate: 3.33 }],
+    });
+  });
+  it('drops unknown types and out-of-range numbers, and never invents an offer', () => {
+    const none = { recognized: false, tracks: [] };
+    expect(sanitizeOfferScan({ recognized: true, tracks: [{ type: 'fixed', amount: 400000, rate: 4 }, { type: 'prime', amount: 5, rate: 4 }, { type: 'prime', amount: 400000, rate: 90 }] })).toEqual(none);
+    expect(sanitizeOfferScan(null)).toEqual(none);
+    expect(sanitizeOfferScan({ recognized: false, tracks: [{ type: 'prime', amount: 400000, rate: 4 }] })).toEqual(none);
   });
 });

@@ -2,11 +2,14 @@
 /**
  * Compare two mortgage offers (the "אישור עקרוני" mixes two banks gave you). Engine:
  * lib/mortgage/offerCompare.ts. The example offers use this month's average rates by track.
- * The comparison lives in the URL hash so it can be shared; nothing is sent to a server.
+ * The comparison lives in the URL hash, so nothing is sent to a server while calculating. The share
+ * buttons give out a /s/offer/ link with the same numbers, so WhatsApp and Facebook can preview them.
+ * ?/hash "m=1" compares one offer with this month's Bank of Israel averages instead of a second offer.
  */
 import CalculatorPage from '../../layouts/CalculatorPage.astro';
 import LeadGate from '../../components/lead/LeadGate.astro';
-import { datasets } from '../../../lib/data';
+import Icon from '../../components/Icon.astro';
+import { datasets, offerAverages } from '../../../lib/data';
 import { evaluateOffer, formatILS, formatPercent, OFFER_TRACK_LABELS, type OfferTrack, type OfferTrackType } from '../../../lib/mortgage';
 import { hebrewMonth } from '../../ui/dates';
 
@@ -38,7 +41,8 @@ const faq = [
   { q: 'איך משווים בין שתי הצעות משכנתא מבנקים שונים?', a: `מזינים את המסלולים של כל הצעה (סוג, סכום, ריבית ותקופה) ומשווים שני מספרים: ההחזר החודשי הראשון וסך התשלומים לכל התקופה. ${answer}` },
   { q: 'למה ההצעה עם ההחזר הנמוך יכולה לעלות יותר?', a: 'במסלולים צמודים הריבית נמוכה, אבל היתרה וההחזר עולים עם המדד. לכן ההחזר הראשון נמוך, וסך התשלומים גבוה יותר ככל שהאינפלציה גבוהה. גם תקופה ארוכה יותר מורידה את ההחזר ומעלה את סך התשלומים.' },
   { q: 'מה המחשבון מניח על פריים ומשתנה?', a: 'שהריבית במסלולים האלה נשארת כמו היום לכל התקופה. בפועל היא יכולה לעלות או לרדת, ולכן המחשבון מציג גם איזה חלק מכל הצעה נמצא במסלולים שהריבית בהם יכולה להשתנות.' },
-  { q: 'איך משתפים את ההשוואה?', a: 'כפתור "העתקת קישור" או "שליחה בוואטסאפ" יוצר קישור עם כל המספרים. ההשוואה נשמרת בקישור עצמו ולא אצלנו.' },
+  { q: 'יש לי רק הצעה אחת. למה להשוות אותה?', a: `לממוצע של בנק ישראל. בוחרים "ממוצע בנק ישראל", והמחשבון לוקח את אותם מסלולים, סכומים ותקופות עם הריבית הממוצעת של ${period} בכל מסלול. הממוצע הוא נקודת השוואה בלבד: הריבית שלכם תלויה גם בשיעור המימון, ביחס ההחזר ובתקופה.` },
+  { q: 'איך משתפים את ההשוואה?', a: 'כפתור "העתקת קישור" או "שליחה בוואטסאפ" יוצר קישור שהמספרים נמצאים בתוכו, ומי שמקבל אותו רואה אותם כבר בתצוגה המקדימה. אנחנו לא שומרים את ההשוואה במאגר שלנו.' },
 ];
 const typeOptions = Object.entries(OFFER_TRACK_LABELS) as [OfferTrackType, string][];
 ---
@@ -56,11 +60,32 @@ const typeOptions = Object.entries(OFFER_TRACK_LABELS) as [OfferTrackType, strin
   next={{ href: '/ribit-mashkanta-hayom/', title: 'הריבית שהציעו לכם טובה?', text: 'השוו כל מסלול לממוצע של החודש.' }}
 >
   <div class="card calc-card offer-compare" data-offer-compare>
-    <script type="application/json" data-offer-example set:html={JSON.stringify({ a: exA, b: exB, inflation })} />
+    <script type="application/json" data-offer-example set:html={JSON.stringify({ example: { a: exA, b: exB, inflation }, averages: offerAverages })} />
+    <div class="question question--inline offer-compare__against">
+      <span class="field__label" id="offer-against">משווים מול</span>
+      <div class="chips" role="radiogroup" aria-labelledby="offer-against" data-against>
+        <button type="button" class="chip" role="radio" aria-checked="true" data-answer="offer"><Icon name="check" class="chip__check" />הצעה שנייה</button>
+        <button type="button" class="chip" role="radio" aria-checked="false" data-answer="market"><Icon name="check" class="chip__check" />ממוצע בנק ישראל</button>
+      </div>
+    </div>
+    <div class="scan" data-scan hidden>
+      <div class="offer-compare__scan-btns">
+        <button type="button" class="add-track scan__btn" data-scan-for="a"><Icon name="receipt" class="add-track__icon" />צלמו את הצעה א ונמלא בשבילכם</button>
+        <button type="button" class="add-track scan__btn" data-scan-for="b"><Icon name="receipt" class="add-track__icon" />צלמו את הצעה ב</button>
+      </div>
+      <input type="file" accept="image/*,application/pdf" data-scan-input hidden aria-label="צילום או PDF של האישור העקרוני" />
+      <details class="scan__how">
+        <summary>איך זה עובד</summary>
+        <p>מצלמים או מעלים את האישור העקרוני מהבנק (תמונה או PDF). הקובץ נשלח לעיבוד אוטומטי במערכת AI של Google, ואלינו חוזרים ממנו רק מספרים: מסלולים, סכומים, ריביות ושנים. אותם אנחנו ממלאים כאן.</p>
+        <p>אנחנו לא שומרים את הקובץ, אבל Google עשויה לשמור אותו ולהשתמש בו לשיפור השירותים שלה. השם ומספר תעודת הזהות לא נחוצים לחישוב, אז כדאי לכסות אותם לפני הצילום. אחרי המילוי עברו על כל מספר מול המסמך. <a href="/privacy/">פרטיות</a></p>
+      </details>
+      <p class="scan__status" data-scan-status aria-live="polite"></p>
+    </div>
     <div class="offer-compare__cols">
       {(['a', 'b'] as const).map((k) => (
         <fieldset class="offer" data-offer={k}>
-          <legend>{k === 'a' ? 'הצעה א' : 'הצעה ב'}</legend>
+          <legend data-legend>{k === 'a' ? 'הצעה א' : 'הצעה ב'}</legend>
+          {k === 'b' && <p class="offer__note" data-market-note hidden>אותם מסלולים, סכומים ותקופות כמו בהצעה שלכם, עם הריבית הממוצעת של {period}.</p>}
           <div class="offer__rows" data-rows></div>
           <button type="button" class="btn btn--secondary offer__add" data-add>הוספת מסלול</button>
         </fieldset>
@@ -77,9 +102,9 @@ const typeOptions = Object.entries(OFFER_TRACK_LABELS) as [OfferTrackType, strin
     </template>
     <label class="offer-compare__infl">אינפלציה שנתית למסלולים צמודים (הנחה, %)<input data-inflation inputmode="decimal" value={inflation} /></label>
 
-    <div class="table-wrap">
+    <div class="table-wrap offer-compare__table">
       <table class="data-table">
-        <thead><tr><th scope="col"></th><th scope="col" class="num">הצעה א</th><th scope="col" class="num">הצעה ב</th></tr></thead>
+        <thead><tr><th scope="col"></th><th scope="col" class="num">הצעה א</th><th scope="col" class="num" data-second>הצעה ב</th></tr></thead>
         <tbody data-results></tbody>
       </table>
     </div>
@@ -127,21 +152,28 @@ const typeOptions = Object.entries(OFFER_TRACK_LABELS) as [OfferTrackType, strin
 </CalculatorPage>
 
 <script>
-  import { decodeOffers, encodeOffers, evaluateOffer, formatILS, formatPercent, type OfferState, type OfferTrack } from '../../../lib/mortgage';
+  import { decodeOffers, encodeOffers, formatILS, formatPercent, offerQuery, type OfferState, type OfferTrack, type OfferTrackType } from '../../../lib/mortgage';
+  import { offerPreview, offerVerdict, summarizeOffers, withAverage } from '../../ui/offerView';
+  import { chipGroup } from '../../scripts/chips';
   import { setLeadContext } from '../../scripts/leadgate';
-  import { trackOnce } from '../../scripts/analytics';
+  import { track, trackOnce } from '../../scripts/analytics';
 
   const root = document.querySelector<HTMLElement>('[data-offer-compare]');
   if (root) {
-    const example = JSON.parse(root.querySelector('[data-offer-example]')!.textContent!) as OfferState;
-    const fromHash = location.hash.length > 1 ? decodeOffers(decodeURIComponent(location.hash)) : null;
-    const state: OfferState = fromHash ?? example;
+    type Partialish = Omit<OfferTrack, 'years'> & { years?: number };
+    const { example, averages } = JSON.parse(root.querySelector('[data-offer-example]')!.textContent!) as { example: OfferState; averages: Record<OfferTrackType, number> };
+    let fromHash: OfferState | null = null;
+    try { fromHash = location.hash.length > 1 ? decodeOffers(decodeURIComponent(location.hash)) : null; } catch { /* a cut-off link */ }
+    const start: OfferState = fromHash ?? example;
+    let market = start.market === true;
+    /** The second offer, kept while the average is on screen so switching back doesn't lose it. */
+    let secondOffer: OfferTrack[] = market ? example.b : start.b;
     const tpl = root.querySelector<HTMLTemplateElement>('[data-row-tpl]')!;
     const inflEl = root.querySelector<HTMLInputElement>('[data-inflation]')!;
-    inflEl.value = String(state.inflation);
+    inflEl.value = String(start.inflation);
     const num = (s: string) => Number(s.replace(/[,₪\s]/g, '').replace('/', '.'));
 
-    const addRow = (col: HTMLElement, t?: OfferTrack) => {
+    const addRow = (col: HTMLElement, t?: Partialish) => {
       const rows = col.querySelector<HTMLElement>('[data-rows]')!;
       if (rows.children.length >= 6) return;
       const row = (tpl.content.cloneNode(true) as DocumentFragment).firstElementChild as HTMLElement;
@@ -149,9 +181,13 @@ const typeOptions = Object.entries(OFFER_TRACK_LABELS) as [OfferTrackType, strin
         (row.querySelector('[data-f="type"]') as unknown as { value: string }).value = t.type;
         (row.querySelector('[data-f="amount"]') as HTMLInputElement).value = t.amount.toLocaleString('en-US');
         (row.querySelector('[data-f="rate"]') as HTMLInputElement).value = String(t.rate);
-        (row.querySelector('[data-f="years"]') as HTMLInputElement).value = String(t.years);
+        (row.querySelector('[data-f="years"]') as HTMLInputElement).value = t.years === undefined ? '' : String(t.years);
       }
       rows.appendChild(row);
+    };
+    const fill = (col: HTMLElement, tracks: Partialish[]) => {
+      col.querySelector<HTMLElement>('[data-rows]')!.replaceChildren();
+      (tracks.length ? tracks : [undefined]).forEach((t) => addRow(col, t));
     };
     const read = (col: HTMLElement): OfferTrack[] =>
       [...col.querySelectorAll<HTMLElement>('.offer-row')].map((row) => ({
@@ -162,10 +198,9 @@ const typeOptions = Object.entries(OFFER_TRACK_LABELS) as [OfferTrackType, strin
       }));
 
     const cols = { a: root.querySelector<HTMLElement>('[data-offer="a"]')!, b: root.querySelector<HTMLElement>('[data-offer="b"]')! };
-    for (const k of ['a', 'b'] as const) {
-      (state[k].length ? state[k] : [undefined]).forEach((t) => addRow(cols[k], t));
-      cols[k].querySelector('[data-add]')!.addEventListener('click', () => { addRow(cols[k]); render(); });
-    }
+    fill(cols.a, start.a);
+    fill(cols.b, secondOffer);
+    for (const k of ['a', 'b'] as const) cols[k].querySelector('[data-add]')!.addEventListener('click', () => { addRow(cols[k]); render(); });
     root.addEventListener('click', (e) => {
       const del = (e.target as HTMLElement).closest('[data-del]');
       if (del) { del.closest('.offer-row')!.remove(); render(); }
@@ -174,20 +209,35 @@ const typeOptions = Object.entries(OFFER_TRACK_LABELS) as [OfferTrackType, strin
     const results = root.querySelector<HTMLElement>('[data-results]')!;
     const verdict = root.querySelector<HTMLElement>('[data-verdict]')!;
     const wa = root.querySelector<HTMLAnchorElement>('[data-wa]')!;
+    const scanB = root.querySelector<HTMLElement>('[data-scan-for="b"]')!;
     let link = location.href;
 
+    const inflationNow = () => Math.min(10, Math.max(0, num(inflEl.value) || 0));
+    const current = (): OfferState =>
+      withAverage({ a: read(cols.a), b: market ? [] : read(cols.b), inflation: inflationNow(), ...(market ? { market } : {}) }, averages);
+
     function render() {
-      const inflation = Math.min(10, Math.max(0, num(inflEl.value) || 0));
-      const s: OfferState = { a: read(cols.a), b: read(cols.b), inflation };
-      const A = evaluateOffer(s.a, inflation), B = evaluateOffer(s.b, inflation);
+      const s = current();
+      if (market) {
+        fill(cols.b, s.b.filter((t) => t.amount > 0 && t.years > 0));
+        cols.b.querySelectorAll('input, select').forEach((el) => el.setAttribute('disabled', ''));
+      }
+      cols.b.classList.toggle('offer--market', market);
+      cols.b.querySelector('[data-legend]')!.textContent = market ? 'ממוצע בנק ישראל' : 'הצעה ב';
+      root!.querySelector<HTMLElement>('[data-market-note]')!.hidden = !market;
+      root!.querySelector('[data-second]')!.textContent = market ? 'ממוצע בנק ישראל' : 'הצעה ב';
+      scanB.hidden = market;
+
+      const v = summarizeOffers(s);
       const money = (n: number) => (n > 0 ? formatILS(Math.round(n)) : '—');
+      const share = (amount: number, part: number) => (amount ? formatPercent(part, 0) : '—');
       const rows: [string, string, string][] = [
-        ['סכום ההלוואה', money(A.amount), money(B.amount)],
-        ['החזר ראשון', money(A.firstPayment), money(B.firstPayment)],
-        ['סך התשלומים', money(A.totalPaid), money(B.totalPaid)],
-        ['עלות (ריבית והצמדה)', money(A.cost), money(B.cost)],
-        ['חלק בצמוד למדד', A.amount ? formatPercent(A.linkedShare, 0) : '—', B.amount ? formatPercent(B.linkedShare, 0) : '—'],
-        ['חלק בריבית משתנה (פריים/משתנה)', A.amount ? formatPercent(A.changingShare, 0) : '—', B.amount ? formatPercent(B.changingShare, 0) : '—'],
+        ['סכום ההלוואה', money(v.a.amount), money(v.b.amount)],
+        ['החזר ראשון', money(v.a.firstPayment), money(v.b.firstPayment)],
+        ['סך התשלומים', money(v.a.totalPaid), money(v.b.totalPaid)],
+        ['עלות (ריבית והצמדה)', money(v.a.cost), money(v.b.cost)],
+        ['חלק בצמוד למדד', share(v.a.amount, v.a.linkedShare), share(v.b.amount, v.b.linkedShare)],
+        ['חלק בריבית משתנה (פריים/משתנה)', share(v.a.amount, v.a.changingShare), share(v.b.amount, v.b.changingShare)],
       ];
       results.replaceChildren(...rows.map(([h, a, b]) => {
         const tr = document.createElement('tr');
@@ -196,38 +246,72 @@ const typeOptions = Object.entries(OFFER_TRACK_LABELS) as [OfferTrackType, strin
         [th, td(a), td(b)].forEach((c) => tr.appendChild(c));
         return tr;
       }));
-      if (A.amount && B.amount) {
-        const cheaper = A.totalPaid <= B.totalPaid ? 'א' : 'ב';
-        const lowerFirst = A.firstPayment <= B.firstPayment ? 'א' : 'ב';
-        const totalGap = formatILS(Math.round(Math.abs(A.totalPaid - B.totalPaid)));
-        const firstGap = formatILS(Math.round(Math.abs(A.firstPayment - B.firstPayment)));
-        const sameAmount = Math.abs(A.amount - B.amount) < 1;
-        verdict.textContent = (sameAmount ? '' : 'שימו לב: סכומי ההלוואה שונים, אז ההשוואה לא מדויקת. ') +
-          (cheaper === lowerFirst
-            ? `הצעה ${cheaper} זולה יותר בשני המדדים: ${totalGap} פחות בסך התשלומים ו־${firstGap} פחות בהחזר הראשון.`
-            : `הצעה ${lowerFirst} מתחילה בהחזר נמוך יותר ב־${firstGap}, אבל הצעה ${cheaper} זולה יותר בסך התשלומים ב־${totalGap}.`);
-      } else verdict.textContent = 'מלאו לפחות מסלול אחד בכל הצעה.';
-      const hash = encodeOffers(s);
-      history.replaceState(null, '', `#${hash}`);
-      link = `${location.origin}${location.pathname}#${hash}`;
-      wa.href = `https://wa.me/?text=${encodeURIComponent(`השוואה בין שתי הצעות משכנתא: ${link}`)}`;
+      verdict.textContent = offerVerdict(v, market);
+      history.replaceState(null, '', `#${encodeOffers(s)}`);
+      link = v.complete ? `${location.origin}/s/offer/?${offerQuery(s)}` : `${location.origin}${location.pathname}`;
+      wa.href = `https://wa.me/?text=${encodeURIComponent(`${offerPreview(s, v).title}\n${link}`)}`;
     }
+
+    const against = chipGroup(root.querySelector<HTMLElement>('[data-against]')!, (value) => {
+      const next = value === 'market';
+      if (next === market) return;
+      if (next) secondOffer = read(cols.b);
+      market = next;
+      if (!market) fill(cols.b, secondOffer.filter((t) => t.amount > 0));
+      if (market) trackOnce('offer_market_compare');
+      render();
+    });
+    against.set(market ? 'market' : 'offer');
 
     root.addEventListener('input', render);
     root.addEventListener('change', render);
     root.querySelector('[data-copy]')!.addEventListener('click', async (e) => {
       const b = e.currentTarget as HTMLButtonElement;
+      track('offer_shared', { via: 'copy' });
       try { await navigator.clipboard.writeText(link); b.textContent = 'הקישור הועתק'; } catch { prompt('העתיקו את הקישור:', link); }
       setTimeout(() => (b.textContent = 'העתקת קישור להשוואה'), 1800);
     });
+    wa.addEventListener('click', () => track('offer_shared', { via: 'whatsapp' }));
+
+    // ---------- Optional: fill an offer from a photo/PDF of the bank's approval in principle ----------
+    const scanRoot = root.querySelector<HTMLElement>('[data-scan]')!;
+    const fileInput = scanRoot.querySelector<HTMLInputElement>('[data-scan-input]')!;
+    const status = scanRoot.querySelector<HTMLElement>('[data-scan-status]')!;
+    const scanBtns = [...scanRoot.querySelectorAll<HTMLButtonElement>('[data-scan-for]')];
+    let scanFor: 'a' | 'b' = 'a';
+    const say = (text: string, kind: 'busy' | 'ok' | 'error') => { status.textContent = text; status.dataset.kind = kind; };
+    scanRoot.hidden = false;
+    scanBtns.forEach((b) => b.addEventListener('click', () => { scanFor = b.dataset.scanFor as 'a' | 'b'; fileInput.click(); }));
+    fileInput.addEventListener('change', async (e) => {
+      e.stopPropagation();
+      const file = fileInput.files?.[0];
+      fileInput.value = '';
+      if (!file) return;
+      const target = scanFor;
+      const busy = (on: boolean) => scanBtns.forEach((b) => { b.disabled = on; b.setAttribute('aria-busy', String(on)); });
+      busy(true);
+      say('קוראים את ההצעה. זה לוקח כמה שניות…', 'busy');
+      track('scan_started', { kind: 'offer' });
+      const { scanOfferFile, SCAN_ERRORS, SCAN_FALLBACK_ERROR } = await import('../../scripts/scan');
+      const res = await scanOfferFile(file);
+      busy(false);
+      if (!res.ok) {
+        track('scan_failed', { kind: 'offer', reason: res.reason });
+        say(res.reason === 'not_recognized' ? 'לא זיהינו בקובץ הצעת משכנתא. נסו צילום חד יותר של טבלת המסלולים, או מלאו את המספרים בעצמכם.' : (SCAN_ERRORS[res.reason] ?? SCAN_FALLBACK_ERROR), 'error');
+        return;
+      }
+      const { tracks } = res.result;
+      if (target === 'b' && market) secondOffer = tracks.map((t) => ({ ...t, years: t.years ?? 0 }));
+      else fill(cols[target], tracks);
+      render();
+      track('scan_succeeded', { kind: 'offer', tracks: tracks.length });
+      const missing = tracks.some((t) => t.years === undefined) ? ' במסלול בלי תקופה צריך להשלים את מספר השנים.' : '';
+      say(`מילאנו ${tracks.length === 1 ? 'מסלול אחד' : `${tracks.length} מסלולים`} בהצעה ${target === 'a' ? 'א' : 'ב'}.${missing} עברו על כל מספר מול המסמך ותקנו אם צריך.`, 'ok');
+    });
+
     const leadWrap = root.querySelector<HTMLElement>('[data-offer-lead]')!;
     const lead = leadWrap.querySelector<HTMLElement>('[data-lead]')!;
-    setLeadContext(lead, () => ({
-      source: 'offerCompare',
-      a: read(cols.a),
-      b: read(cols.b),
-      inflation: Math.min(10, Math.max(0, num(inflEl.value) || 0)),
-    }));
+    setLeadContext(lead, () => ({ source: 'offerCompare', ...current() }));
     const openLead = root.querySelector<HTMLButtonElement>('[data-open-lead]')!;
     openLead.addEventListener('click', () => {
       leadWrap.hidden = false;

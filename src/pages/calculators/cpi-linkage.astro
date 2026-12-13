@@ -3,7 +3,7 @@ import CalculatorPage from '../../layouts/CalculatorPage.astro';
 import AmountField from '../../components/AmountField.astro';
 import { datasets, trackRates, cpiIndex } from '../../../lib/data';
 import { formatILS, formatPercent, cpiActualGrowth, type CpiMonth } from '../../../lib/mortgage';
-import { cpiView, CPI_SCENARIOS, type CpiState } from '../../ui/calcs';
+import { cpiSinceView, cpiView, CPI_SCENARIOS, type CpiSinceState, type CpiState } from '../../ui/calcs';
 import { hebrewMonth } from '../../ui/dates';
 
 const real = Math.round(trackRates.fixedLinked * 100 * 20) / 20;
@@ -11,7 +11,12 @@ const initial: CpiState = { loan: 1_000_000, rate: real, years: 25, inflation: 2
 const v = cpiView(initial);
 const updated = datasets.rates.tracks.fixedLinked.lastUpdated;
 
-const cpiSeries = cpiIndex.series as CpiMonth[];
+const cpiSeries = (cpiIndex.series as CpiMonth[]).map(({ year, month, percentMoM }) => ({ year, month, percentMoM }));
+const since: CpiSinceState = { balance: 500_000, taken: '2021-06' };
+const sv = cpiSinceView(since, cpiSeries);
+const cpiFirst = cpiSeries[0]!, cpiLast = cpiSeries.at(-1)!;
+const firstMonth = hebrewMonth(`${cpiFirst.year}-${cpiFirst.month}`), lastMonth = hebrewMonth(`${cpiLast.year}-${cpiLast.month}`);
+const sinceYears = [...new Set(cpiSeries.map((m) => m.year))].reverse();
 const toHorizon = (monthsBack: number) => {
   const g = cpiActualGrowth(cpiSeries, monthsBack);
   return {
@@ -25,6 +30,7 @@ const [h1y, h3y, h5y, h8y] = [12, 36, 60, 96].map(toHorizon) as [ReturnType<type
 const actualHorizons = [h1y, h3y, h5y, h8y];
 
 const faq = [
+  { q: 'כמה מהיתרה שלי היום היא הצמדה?', a: `לוקחים את עליית המדד מאז שנלקחה ההלוואה ומחלצים אותה מהיתרה. לדוגמה, מתוך ${formatILS(since.balance)} שנשארו היום במסלול צמוד שנלקח ב${hebrewMonth(since.taken)}, כ־${sv.out.part} הם הצמדה, כי המדד עלה מאז ב־${sv.out.growth}. בלי ההצמדה היתרה הייתה ${sv.out.without}. המספר המדויק מופיע בדוח היתרות של הבנק בשורה "הפרשי הצמדה".` },
   { q: 'איך ההצמדה למדד עובדת?', a: 'במסלול צמוד, יתרת הקרן עולה בכל חודש בשיעור עליית מדד המחירים לצרכן, וההחזר החודשי מחושב מחדש על היתרה המוצמדת. הריבית המוצגת במסלול היא ריבית ריאלית, מעל המדד.' },
   { q: 'למה ההחזר במסלול צמוד עולה עם הזמן?', a: 'כי כל עליית מדד מגדילה את היתרה שעליה משלמים ריבית ואת ההחזר. לכן אותו סכום נומינלי בסוף התקופה שווה פחות מבתחילתה, וההחזר הראשון לא משקף את ההחזר העתידי.' },
   { q: 'איזו אינפלציה להזין?', a: 'אי אפשר לחזות אותה. המחשבון מציג כמה תרחישים קבועים (0%, 2%, 4%, 6%) כדי להראות טווח. היעד של בנק ישראל הוא טווח של 1%–3% בשנה.' },
@@ -38,11 +44,11 @@ const faq = [
 <CalculatorPage
   title="מחשבון הצמדה למדד: כמה ההחזר יעלה באינפלציה?"
   metaTitle="מחשבון הצמדה למדד במשכנתא: החזר לפי אינפלציה"
-  description="כמה תשלמו יותר במסלול צמוד אם האינפלציה תעלה? מחשבון שמראה את ההחזר הראשון, האחרון וסך התשלומים לפי אינפלציה שנתית שתבחרו."
+  description="כמה תשלמו יותר במסלול צמוד אם האינפלציה תעלה? מחשבון שמראה את ההחזר הראשון, האחרון וסך התשלומים לפי האינפלציה שתבחרו. ובדיקה כמה מהיתרה שלכם היום היא הצמדה."
   answer={`הלוואה צמודה של ${formatILS(initial.loan)} ל־25 שנה בריבית ריאלית ${formatPercent(real / 100)}: באינפלציה של ${initial.inflation}% בשנה ההחזר יעלה מ־${v.out.first} ל־${v.out.last}, וסך התשלומים יעלה ב־${v.out.extra} לעומת אותה הלוואה ללא הצמדה.`}
   appName="מחשבון הצמדה למדד"
   updated={updated}
-  method="מדד המחירים לצרכן עולה בשיעור קבוע לפי האינפלציה השנתית שבחרתם, בפריסה חודשית. בכל חודש היתרה מוצמדת ומחושב החזר שפיצר על היתרה המוצמדת ועל החודשים שנותרו. ההשוואה היא לאותה הלוואה בלי הצמדה."
+  method="מדד המחירים לצרכן עולה בשיעור קבוע לפי האינפלציה השנתית שבחרתם, בפריסה חודשית. בכל חודש היתרה מוצמדת ומחושב החזר שפיצר על היתרה המוצמדת ועל החודשים שנותרו. ההשוואה היא לאותה הלוואה בלי הצמדה. בבדיקת היתרה של היום: החלק של ההצמדה = יתרה × עליית המדד ÷ (1 + עליית המדד), לפי המדד שפרסמה הלמ״ס מחודש הלקיחה ועד החודש האחרון שפורסם."
   faq={faq}
   crumbs={[{ name: 'ראשי', path: '/' }, { name: 'מחשבונים', path: '/calculators/' }, { name: 'הצמדה למדד', path: '/calculators/cpi-linkage/' }]}
   sources={[
@@ -51,6 +57,41 @@ const faq = [
   ]}
   next={{ href: '/guides/hatzmada-lemadad-mashkanta/', title: 'המדריך: הצמדה למדד במשכנתא', text: 'מה זה אומר בפועל ואיך מחליטים.' }}
 >
+  <section class="card calc-card cpi-since" data-cpi-since aria-labelledby="cpi-since-title">
+    <script type="application/json" data-calc-data set:html={JSON.stringify({ initial: since, series: cpiSeries })} />
+    <div class="calc-card__fields">
+      <h2 id="cpi-since-title">כבר יש לכם מסלול צמוד? כמה המדד הוסיף לחוב</h2>
+      <AmountField id="since-balance" name="balance" label="היתרה היום במסלולים הצמודים" value={since.balance} min={50_000} max={3_000_000} step={10_000} textMin={1_000} textMax={20_000_000} shorthand="balance" scale={['₪50K', '₪3M']} />
+      <fieldset class="field cpi-since__date">
+        <legend class="field__label">מתי לקחתם את המשכנתא</legend>
+        <label><span class="visually-hidden">חודש</span>
+          <select data-month>{Array.from({ length: 12 }, (_, i) => i + 1).map((m) => <option value={String(m).padStart(2, '0')} selected={m === Number(since.taken.slice(5))}>{hebrewMonth(`2000-${m}`).split(' ')[0]}</option>)}</select>
+        </label>
+        <label><span class="visually-hidden">שנה</span>
+          <select data-year>{sinceYears.map((y) => <option value={String(y)} selected={y === Number(since.taken.slice(0, 4))}>{y}</option>)}</select>
+        </label>
+      </fieldset>
+      <p class="field__hint">יש לנו מדדים מ{firstMonth} עד {lastMonth}.</p>
+    </div>
+    <div class="calc-card__out">
+      <div class="result">
+        <p class="result__label">מתוך היתרה שלכם, הצמדה למדד</p>
+        <p class="result__figure result__figure--neutral" data-out="part" style={`--chars: ${sv.out.part!.length}`}>{sv.out.part}</p>
+      </div>
+      <p aria-live="polite" data-out="line">{sv.out.line}</p>
+      <dl class="kv">
+        <div><dt>בלי ההצמדה הייתם חייבים</dt><dd data-out="without">{sv.out.without}</dd></div>
+        <div><dt>עליית המדד מאז הלקיחה</dt><dd data-out="growth">{sv.out.growth}</dd></div>
+      </dl>
+      <div class="cpi-since__actions">
+        <a class="btn btn--primary" href="/">בדקו אם מחזור משתלם לכם</a>
+        <a class="btn btn--secondary" data-wa target="_blank" rel="noopener" href="https://wa.me/">שליחה בוואטסאפ</a>
+      </div>
+      <p class="disclaimer">הערכה, לפני ריבית. המספר המדויק מופיע בדוח היתרות של הבנק. המידע כללי ואינו ייעוץ משכנתאות.</p>
+    </div>
+  </section>
+
+  <h2 class="cpi-since__next">ומה יקרה מכאן והלאה?</h2>
   <div class="card calc-card" data-calc="cpi-linkage">
     <script type="application/json" data-calc-data set:html={JSON.stringify({ initial })} />
     <p class="visually-hidden" aria-live="polite" data-announce></p>
@@ -116,7 +157,55 @@ const faq = [
 
 <script>
   import { initCalc } from '../../scripts/calc';
-  import { cpiView, type CpiState } from '../../ui/calcs';
+  import { enhanceField } from '../../scripts/fields';
+  import { track, trackOnce } from '../../scripts/analytics';
+  import type { CpiMonth } from '../../../lib/mortgage';
+  import { cpiSinceView, cpiView, type CpiSinceState, type CpiState } from '../../ui/calcs';
+
+  const sinceRoot = document.querySelector<HTMLElement>('[data-cpi-since]');
+  if (sinceRoot) {
+    const { initial, series } = JSON.parse(sinceRoot.querySelector('[data-calc-data]')!.textContent!) as { initial: CpiSinceState; series: CpiMonth[] };
+    const select = (sel: string) => sinceRoot.querySelector(sel) as unknown as { value: string };
+    const month = select('[data-month]'), year = select('[data-year]');
+    const wa = sinceRoot.querySelector<HTMLAnchorElement>('[data-wa]')!;
+    const state = { ...initial };
+    const render = () => {
+      const v = cpiSinceView(state, series);
+      for (const [k, t] of Object.entries(v.out)) {
+        const el = sinceRoot.querySelector<HTMLElement>(`[data-out="${k}"]`)!;
+        el.textContent = t;
+        if (k === 'part') el.style.setProperty('--chars', String(t.length));
+      }
+      const link = `${location.origin}${location.pathname}#b=${state.balance}&m=${state.taken}`;
+      wa.hidden = !v.share;
+      wa.href = `https://wa.me/?text=${encodeURIComponent(`${v.share}\n${link}`)}`;
+    };
+    const changed = () => {
+      trackOnce('cpi_since_used');
+      render();
+    };
+    const balance = enhanceField(sinceRoot.querySelector<HTMLElement>('[data-field="balance"]')!, (v) => {
+      state.balance = v;
+      changed();
+    });
+    // A shared link opens with the sender's numbers.
+    const q = new URLSearchParams(location.hash.slice(1));
+    const b = Number(q.get('b')), m = q.get('m') ?? '';
+    if (b >= 1_000 && b <= 20_000_000 && /^20\d\d-(0[1-9]|1[0-2])$/.test(m) && series.some((x) => x.year === Number(m.slice(0, 4)))) {
+      state.balance = Math.round(b);
+      state.taken = m;
+      balance.set(state.balance);
+      year.value = m.slice(0, 4);
+      month.value = m.slice(5);
+    }
+    sinceRoot.querySelectorAll('select').forEach((s) => s.addEventListener('change', () => {
+      state.taken = `${year.value}-${month.value}`;
+      changed();
+    }));
+    wa.addEventListener('click', () => track('cpi_since_shared'));
+    render();
+  }
+
   const root = document.querySelector<HTMLElement>('[data-calc="cpi-linkage"]');
   if (root) {
     const { initial } = JSON.parse(root.querySelector('[data-calc-data]')!.textContent!) as { initial: CpiState };

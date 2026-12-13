@@ -78,13 +78,26 @@ export interface OfferState {
   a: OfferTrack[];
   b: OfferTrack[];
   inflation: number;
+  /** "b" is not a second offer but the Bank of Israel average on the same tracks as "a". It is never
+   * written into the link: whoever opens it recomputes it (averageOffer), so a link can't present
+   * made-up rates as the official average. */
+  market?: boolean;
 }
+
+/** The same tracks, amounts and terms at this month's average rate (annual percent by track). */
+export const averageOffer = (a: OfferTrack[], avg: Record<OfferTrackType, number>): OfferTrack[] =>
+  a.map((t) => ({ ...t, rate: avg[t.type] }));
 
 /** Compact, readable encoding: "a=0-400000-4.25-25,1-...;b=...;i=2". */
 export function encodeOffers(s: OfferState): string {
   const enc = (ts: OfferTrack[]) => ts.filter(validTrack).map((t) => `${TYPES.indexOf(t.type)}-${Math.round(t.amount)}-${t.rate}-${t.years}`).join(',');
-  return `a=${enc(s.a)};b=${enc(s.b)};i=${s.inflation}`;
+  return s.market ? `a=${enc(s.a)};i=${s.inflation};m=1` : `a=${enc(s.a)};b=${enc(s.b)};i=${s.inflation}`;
 }
+
+/** The share link's query string (/s/offer/?...): the same encoding with "&" instead of ";". */
+export const offerQuery = (s: OfferState) => encodeOffers(s).replace(/;/g, '&');
+export const offersFromQuery = (q: URLSearchParams) =>
+  decodeOffers(['a', 'b', 'i', 'm'].map((k) => `${k}=${(q.get(k) ?? '').slice(0, 400)}`).join(';'));
 
 export function decodeOffers(raw: string): OfferState | null {
   const parts = Object.fromEntries(raw.replace(/^#/, '').split(';').map((p) => p.split('=') as [string, string]));
@@ -99,7 +112,13 @@ export function decodeOffers(raw: string): OfferState | null {
       })
       .filter((t) => t.type && [t.amount, t.rate, t.years].every(Number.isFinite) && validTrack(t));
   const a = dec(parts.a), b = dec(parts.b);
-  const inflation = Number(parts.i);
+  const market = parts.m === '1' && a.length > 0;
+  const inflation = parts.i ? Number(parts.i) : NaN;
   if (!a.length && !b.length) return null;
-  return { a, b, inflation: Number.isFinite(inflation) && inflation >= 0 && inflation <= 10 ? inflation : 2 };
+  return {
+    a,
+    b: market ? [] : b,
+    inflation: Number.isFinite(inflation) && inflation >= 0 && inflation <= 10 ? inflation : 2,
+    ...(market ? { market } : {}),
+  };
 }

@@ -1,10 +1,10 @@
 {
   "$comment": "Purchase-tax brackets (ILS, marginal rates) per Israel Tax Authority real-estate instruction 1/2026 (18.01.2026). Brackets are frozen under the 2025 Arrangements Law.",
   "validFrom": {
-    "value": "2025-01-16",
+    "value": "2024-01-16",
     "source": "https://www.gov.il/BlobFolder/policy/inst-01-2026/he/realestate_inst-01-2026.pdf",
     "lastUpdated": "2026-09-26",
-    "note": "Single-home brackets frozen 16.1.2025–15.1.2028. Additional-home brackets are a temporary provision valid to 31.12.2026."
+    "note": "These amounts apply since 16.1.2024 (nadlancenter.co.il/article/9195) and are frozen 16.1.2025–15.1.2028. Additional-home brackets are a temporary provision valid to 10.2.2027 (see validUntil)."
   },
   "singleHome": {
     "label": "דירה יחידה",
@@ -39,6 +39,12 @@
   },
   "additionalHome": {
     "label": "דירה נוספת",
+    "validUntil": {
+      "value": "2027-02-10",
+      "source": "https://www.gov.il/he/pages/pa121026-2",
+      "lastUpdated": "2026-12-13",
+      "note": "Law s. 9(c1f), temporary provision to 31.12.2026, extended automatically to 10.2.2027 by s. 38 of Basic Law: The Knesset (Tax Authority notice pa121026-2 of 12.10.2026; cross-checked with capitax.co.il/content/2/3718). RECHECK BEFORE 10.2.2027. Shown on the purchase-tax image widgets that other sites embed."
+    },
     "brackets": {
       "value": [
         {
@@ -53,7 +59,7 @@
       "unit": "ils/fraction",
       "source": "https://www.gov.il/BlobFolder/policy/inst-01-2026/he/realestate_inst-01-2026.pdf",
       "lastUpdated": "2026-09-26",
-      "note": "Instruction 1/2026 s. 2(b); law s. 9(c1f), temporary provision to 31.12.2026. Recheck in January 2027."
+      "note": "Instruction 1/2026 s. 2(b); law s. 9(c1f), temporary provision, see validUntil. Recheck before 10.2.2027."
     }
   }
 }

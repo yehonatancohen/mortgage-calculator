@@ -11,7 +11,7 @@ import cpi from '../../data/cpi.json';
 import purchaseCostsData from '../../data/purchase-costs.json';
 import ratesHistoryData from '../../data/rates-history.json';
 import cpiIndexData from '../../data/cpi-index.json';
-import { pct, type RefinanceAssumptions, type TakenBucket, type TaxBracket } from '../mortgage';
+import { pct, type OfferTrackType, type RefinanceAssumptions, type TakenBucket, type TaxBracket } from '../mortgage';
 
 export interface Sourced<T = unknown> {
   value: T;
@@ -29,6 +29,15 @@ type Bucket = Exclude<TakenBucket, 'unknown'>;
 export const trackRates = Object.fromEntries(
   Object.entries(rates.tracks).map(([k, v]) => [k, pct(v.value)]),
 ) as Record<TrackId, number>;
+
+/** This month's average rate (annual percent) per offer-compare track type. */
+export const offerAverages: Record<OfferTrackType, number> = {
+  prime: rates.tracks.prime.value,
+  fixedUnlinked: rates.tracks.fixedUnlinked.value,
+  fixedLinked: rates.tracks.fixedLinked.value,
+  variableUnlinked: rates.tracks.variableUnlinked5y.value,
+  variableLinked: rates.tracks.variableLinked5y.value,
+};
 
 /** Weighted benchmark new-loan rate (fraction). */
 export function benchmarkRate(): number {
@@ -110,6 +119,16 @@ export const purchaseCosts = {
   brokerRate: purchaseCostsData.brokerFeeRate.value,
   vatRate: purchaseCostsData.vatRate.value,
   mortgageFees: assumptions.switchingCosts.value as [number, number],
+};
+
+/** Everything upfrontView (src/ui/calcs.ts) needs besides what the visitor enters. */
+export const upfrontOpts = {
+  ltv: limits.maxLtv,
+  tax: { singleHome: purchaseTaxBrackets.singleHome, additionalHome: purchaseTaxBrackets.additionalHome },
+  lawyerRate: purchaseCosts.lawyerRate,
+  brokerRate: purchaseCosts.brokerRate,
+  vatRate: purchaseCosts.vatRate,
+  mortgageFees: (purchaseCosts.mortgageFees[0] + purchaseCosts.mortgageFees[1]) / 2,
 };
 
 /** Monthly BOI series (nominal annual %), oldest first. Kept outside `datasets`: it is a time series, not a single sourced value. */

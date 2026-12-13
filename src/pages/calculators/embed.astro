@@ -2,28 +2,42 @@
 /**
  * "Put our calculator on your site": copy-paste snippets for the iframe embeds in /embed/<calc>/.
  * The plain <a> under each iframe is deliberate: it is the link that counts for search engines
- * (links inside an iframe belong to our page, not the host's).
+ * (links inside an iframe belong to our page, not the host's). The same goes for the image widgets
+ * (src/config/widgets.ts), where the image itself is the link.
  */
 import ProsePage from '../../layouts/ProsePage.astro';
 import { SITE } from '../../config/site';
+import { IMAGE_WIDGETS, widgetSnippet } from '../../config/widgets';
 import { faqLd } from '../../seo/schema';
 
-const updated = '2026-12-09';
+const updated = '2026-12-13';
 const EMBEDS = [
   { id: 'rate-check', name: 'בדיקת ריבית מול ממוצע בנק ישראל', fullPath: '/ribit-mashkanta-hayom/', height: 340, who: 'אתרי כלכלה, סוכנויות ביטוח משכנתא וכתבות על ריבית ומחזור' },
   { id: 'purchase-tax', name: 'מחשבון מס רכישה', fullPath: '/calculators/purchase-tax/', height: 760, who: 'מתווכים, עורכי דין במקרקעין ואתרי פרויקטים' },
+  { id: 'upfront-costs', name: 'כמה מזומן צריך לדירה', fullPath: '/calculators/upfront-costs/', height: 860, who: 'מרכזי צעירים, עמותות, מדריכי דירה ראשונה ואתרי פרויקטים' },
   { id: 'monthly-payment', name: 'מחשבון החזר חודשי', fullPath: '/calculators/monthly-payment/', height: 720, who: 'אתרי נדל"ן, בלוגים על דירה ראשונה וקבלנים' },
 ];
-const snippet = (e: (typeof EMBEDS)[number]) =>
+const EN_EMBEDS = [
+  { id: 'en-purchase-tax', name: 'Israel purchase tax calculator', fullPath: '/en/apartment-purchase-costs-israel/', height: 620, who: 'law firms, realtors and aliyah sites' },
+  { id: 'en-rate-check', name: 'Israel mortgage rate check', fullPath: '/en/mortgage-rates-israel/', height: 470, who: 'English-language real-estate sites, blogs and mortgage articles' },
+];
+/** advisor = ?mode=advisor, see src/layouts/EmbedLayout.astro: nothing inside the calculator leads off the host page. */
+const snippet = (e: (typeof EMBEDS)[number], advisor = false) =>
   [
-    `<iframe src="${SITE.url}/embed/${e.id}/" title="${e.name}" width="100%" height="${e.height}" style="border:0;max-width:640px" loading="lazy"></iframe>`,
-    `<p style="font-size:13px">${e.name} מאת <a href="${SITE.url}${e.fullPath}">${SITE.brand}</a></p>`,
+    `<iframe src="${SITE.url}/embed/${e.id}/${advisor ? '?mode=advisor' : ''}" title="${e.name}" width="100%" height="${e.height}" style="border:0;max-width:640px" loading="lazy"></iframe>`,
+    e.id.startsWith('en-')
+      ? `<p style="font-size:13px">${e.name} by <a href="${SITE.url}${e.fullPath}">Tachles Mashkanta</a></p>`
+      : advisor
+        ? `<p style="font-size:13px">הנתונים ומנוע החישוב: <a href="${SITE.url}${e.fullPath}">${SITE.brand}</a></p>`
+        : `<p style="font-size:13px">${e.name} מאת <a href="${SITE.url}${e.fullPath}">${SITE.brand}</a></p>`,
     `<script src="${SITE.url}/embed.js" async></script>`,
   ].join('\n');
 
 const faq = [
   { q: 'כמה זה עולה?', a: 'כלום. אין הרשמה ואין תשלום. מבקשים רק להשאיר את שורת הקרדיט עם הקישור מתחת למחשבון.' },
   { q: 'המחשבון אוסף מידע על הגולשים שלי?', a: 'לא. בגרסה להטמעה אין Google Analytics, אין Clarity ואין מעקב משלנו. הגולש מזין מספרים, והחישוב רץ אצלו בדפדפן.' },
+  { q: 'אני יועץ משכנתאות או מתווך. המחשבון ישלח את הלקוחות שלי אליכם?', a: 'לא, אם מסמנים "גרסה ליועצים ולמתווכים" לפני שמעתיקים את הקוד. בגרסה הזו אין בתוך המחשבון כפתורים, קישורים או טופס פנייה שלנו, והגולש נשאר בעמוד שלכם. נשארת רק שורת הקרדיט הקטנה שמתחת למחשבון.' },
+  { q: 'המערכת של האתר שלי לא מקבלת iframe. יש פתרון?', a: 'כן, תמונה שמתעדכנת: שורת HTML אחת בלי סקריפט, שעובדת גם בוורדפרס, בוויקס ובפורומים. הקודים נמצאים בחלק "תמונות שמתעדכנות לבד".' },
   { q: 'צריך לעדכן אותו כשהריביות או מדרגות המס משתנות?', a: 'לא. המחשבון נטען מהאתר שלנו, ולכן מתעדכן אוטומטית כשאנחנו מעדכנים את הנתונים מבנק ישראל ומרשות המסים.' },
   { q: 'אפשר להתאים צבעים?', a: 'יש מצב בהיר ומצב כהה: מוסיפים ?theme=light או ?theme=dark בסוף כתובת ה-iframe. בלי זה המחשבון מתאים את עצמו להגדרות המכשיר של הגולש.' },
 ];
@@ -31,22 +45,61 @@ const faq = [
 <ProsePage
   title="מחשבון משכנתא לאתר שלכם"
   metaTitle="הטמעת מחשבון מס רכישה והחזר חודשי באתר שלכם, בחינם"
-  description="קוד הטמעה חינמי למחשבון מס רכישה ולמחשבון החזר חודשי על משכנתא. מעתיקים שלוש שורות לאתר, והמחשבון מתעדכן לבד כשהנתונים משתנים."
+  description="קוד הטמעה חינמי למחשבוני מס רכישה, הון עצמי, ריבית והחזר חודשי, ולתמונות של ריביות ומדרגות מס שמתעדכנות לבד. בלי הרשמה ובלי מעקב אחרי הגולשים."
   answer="מעתיקים את הקוד מתחת למחשבון שבחרתם ומדביקים אותו באתר. זה חינם, בלי הרשמה ובלי מעקב אחרי הגולשים שלכם, והמספרים מתעדכנים לבד מנתוני בנק ישראל ורשות המסים."
   crumbs={[{ name: 'ראשי', path: '/' }, { name: 'מחשבונים', path: '/calculators/' }, { name: 'הטמעה באתר', path: '/calculators/embed/' }]}
   updated={updated}
   jsonLd={[faqLd(faq)]}
 >
   {EMBEDS.map((e) => (
-    <section class="embed-offer">
+    <section class="embed-offer" id={e.id}>
       <h2>{e.name}</h2>
       <p>מתאים ל{e.who}.</p>
       <iframe src={`/embed/${e.id}/`} title={e.name} width="100%" height={e.height} style="border:0;max-width:640px" loading="lazy"></iframe>
+      <label class="embed-offer__check"><input type="checkbox" data-advisor={e.id} /> גרסה ליועצים ולמתווכים: בלי כפתורים וקישורים שלנו בתוך המחשבון</label>
       <label class="embed-offer__label" for={`code-${e.id}`}>הקוד להדבקה באתר</label>
-      <textarea id={`code-${e.id}`} class="embed-offer__code" readonly rows="6" dir="ltr" spellcheck="false">{snippet(e)}</textarea>
+      <textarea id={`code-${e.id}`} data-default={snippet(e)} data-advisor-code={snippet(e, true)} class="embed-offer__code" readonly rows="6" dir="ltr" spellcheck="false">{snippet(e)}</textarea>
       <button type="button" class="btn btn--secondary" data-copy={`code-${e.id}`}>העתקת הקוד</button>
     </section>
   ))}
+
+  <h2 id="images">תמונות שמתעדכנות לבד</h2>
+  <p>שורת HTML אחת, בלי iframe ובלי סקריפט. התמונה נטענת מהאתר שלנו, ולכן היא מתחלפת אצלכם לבד אחרי כל עדכון של הנתונים. לחיצה עליה פותחת את העמוד עם הנתונים המלאים.</p>
+  {IMAGE_WIDGETS.filter((w) => w.lang === 'he').map((w) => (
+    <section class="embed-offer">
+      <h3>{w.name}</h3>
+      <p>מתאים ל{w.who}.</p>
+      <img src={`/widgets/${w.file}.png`} alt={w.alt} width={w.width} height={w.height} loading="lazy" />
+      <label class="embed-offer__label" for={`code-${w.file}`}>הקוד להדבקה באתר</label>
+      <textarea id={`code-${w.file}`} class="embed-offer__code" readonly rows="4" dir="ltr" spellcheck="false">{widgetSnippet(w)}</textarea>
+      <button type="button" class="btn btn--secondary" data-copy={`code-${w.file}`}>העתקת הקוד</button>
+    </section>
+  ))}
+
+  <div lang="en" dir="ltr" id="english">
+    <h2>For English-language sites</h2>
+    <p>Free, no sign-up and no visitor tracking. The numbers update when the Bank of Israel or the Tax Authority publishes new ones.</p>
+    {EN_EMBEDS.map((e) => (
+      <section class="embed-offer" id={e.id}>
+        <h3>{e.name}</h3>
+        <p>For {e.who}.</p>
+        <iframe src={`/embed/${e.id}/`} title={e.name} width="100%" height={e.height} style="border:0;max-width:640px" loading="lazy"></iframe>
+        <label class="embed-offer__label" for={`code-${e.id}`}>Code to paste</label>
+        <textarea id={`code-${e.id}`} class="embed-offer__code" readonly rows="6" spellcheck="false">{snippet(e)}</textarea>
+        <button type="button" class="btn btn--secondary" data-copy={`code-${e.id}`} data-done="Copied">Copy code</button>
+      </section>
+    ))}
+    {IMAGE_WIDGETS.filter((w) => w.lang === 'en').map((w) => (
+      <section class="embed-offer">
+        <h3>{w.name} (image)</h3>
+        <p>For {w.who}. One line of HTML, no script.</p>
+        <img src={`/widgets/${w.file}.png`} alt={w.alt} width={w.width} height={w.height} loading="lazy" />
+        <label class="embed-offer__label" for={`code-${w.file}`}>Code to paste</label>
+        <textarea id={`code-${w.file}`} class="embed-offer__code" readonly rows="4" spellcheck="false">{widgetSnippet(w)}</textarea>
+        <button type="button" class="btn btn--secondary" data-copy={`code-${w.file}`} data-done="Copied">Copy code</button>
+      </section>
+    ))}
+  </div>
 
   <h2>שאלות</h2>
   {faq.map((f) => (
@@ -60,6 +113,19 @@ const faq = [
 
 <script is:inline src="/embed.js" async></script>
 <script>
+  document.querySelectorAll<HTMLInputElement>('[data-advisor]').forEach((box) => {
+    const area = document.getElementById(`code-${box.dataset.advisor}`) as HTMLTextAreaElement;
+    const frame = box.closest('section')!.querySelector('iframe')!;
+    const apply = () => {
+      area.value = (box.checked ? area.dataset.advisorCode : area.dataset.default)!;
+      const src = `/embed/${box.dataset.advisor}/${box.checked ? '?mode=advisor' : ''}`;
+      if (frame.getAttribute('src') !== src) frame.src = src;
+    };
+    // /calculators/embed/?mode=advisor is the link sent to advisors: their version comes ready.
+    if (new URLSearchParams(location.search).get('mode') === 'advisor') box.checked = true;
+    box.addEventListener('change', apply);
+    apply();
+  });
   document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const area = document.getElementById(btn.dataset.copy!) as HTMLTextAreaElement | null;
@@ -71,7 +137,7 @@ const faq = [
         document.execCommand('copy');
       }
       const label = btn.textContent;
-      btn.textContent = 'הועתק';
+      btn.textContent = btn.dataset.done ?? 'הועתק';
       setTimeout(() => (btn.textContent = label), 2000);
     });
   });
@@ -82,6 +148,16 @@ const faq = [
     display: grid;
     gap: var(--space-3);
     margin-block-end: var(--space-10);
+  }
+  .embed-offer img {
+    max-inline-size: 100%;
+    block-size: auto;
+  }
+  .embed-offer__check {
+    display: flex;
+    gap: var(--space-2);
+    align-items: baseline;
+    font-size: var(--text-sm);
   }
   .embed-offer__label {
     font-size: var(--text-sm);

@@ -7,6 +7,9 @@
  *   Nothing about the visitor is sent.
  * - noindex + canonical to the full calculator page, so Google credits that page, not the iframe.
  * - Links open in a new tab (<base target="_blank">): the host page stays where it is.
+ * - ?mode=advisor is for mortgage advisors' and agents' own sites: everything that leads the visitor
+ *   away from the host page (links, our buttons) is hidden and the credit becomes plain text. The
+ *   credit link is then the one in the snippet, under the iframe.
  * - ?theme=light|dark forces a theme; otherwise it follows the visitor's system setting.
  * - Posts its height to the parent ({ type: 'tachles-embed-height' }) so /embed.js can size the
  *   iframe to fit, no inner scrollbar.
@@ -22,12 +25,14 @@ interface Props {
   title: string;
   /** Path of the full calculator page this embed credits and links to. */
   fullPath: string;
+  lang?: 'he' | 'en';
 }
-const { title, fullPath } = Astro.props;
+const { title, fullPath, lang = 'he' } = Astro.props;
+const en = lang === 'en';
 const fullUrl = new URL(fullPath, SITE.url).href;
 ---
 <!doctype html>
-<html lang={SITE.lang} dir={SITE.dir}>
+<html lang={lang} dir={en ? 'ltr' : 'rtl'}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -39,7 +44,9 @@ const fullUrl = new URL(fullPath, SITE.url).href;
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <script is:inline>
       try {
-        const t = new URLSearchParams(location.search).get('theme');
+        const q = new URLSearchParams(location.search);
+        if (q.get('mode') === 'advisor') document.documentElement.dataset.mode = 'advisor';
+        const t = q.get('theme');
         if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
       } catch {}
     </script>
@@ -47,9 +54,12 @@ const fullUrl = new URL(fullPath, SITE.url).href;
   <body class="embed">
     <main id="main">
       <slot />
-      <p class="embed__credit">
-        המחשבון מאת <a href={`${fullUrl}?utm_source=embed&utm_medium=iframe`} rel="noopener">{SITE.brand}</a>.
-        המידע כללי ואינו ייעוץ משכנתאות.
+      <p class="embed__credit" data-mode-only="default">
+        {en ? 'Calculator by ' : 'המחשבון מאת '}<a href={`${fullUrl}?utm_source=embed&utm_medium=iframe`} rel="noopener">{en ? 'Tachles Mashkanta' : SITE.brand}</a>.{' '}
+        {en ? 'General information, not mortgage or tax advice.' : 'המידע כללי ואינו ייעוץ משכנתאות.'}
+      </p>
+      <p class="embed__credit" data-mode-only="advisor">
+        {en ? 'Calculator by Tachles Mashkanta. General information, not mortgage or tax advice.' : `מנוע החישוב: ${SITE.brand}. המידע כללי ואינו ייעוץ משכנתאות.`}
       </p>
     </main>
     <script is:inline>
@@ -88,6 +98,10 @@ const fullUrl = new URL(fullPath, SITE.url).href;
   }
   body.embed .calc-card {
     margin: 0;
+  }
+  :root:not([data-mode='advisor']) [data-mode-only='advisor'],
+  :root[data-mode='advisor'] :is([data-mode-only='default'], main a, [data-actions]) {
+    display: none;
   }
   .embed__credit {
     margin: var(--space-3) 0 0;
