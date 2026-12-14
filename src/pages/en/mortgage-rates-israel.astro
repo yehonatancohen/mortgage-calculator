@@ -7,6 +7,7 @@
  */
 import Base from '../../layouts/Base.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import CalcCta from '../../components/CalcCta.astro';
 import { benchmarkRate, datasets, ratesHistory } from '../../../lib/data';
 import { payment } from '../../../lib/mortgage';
 import { faqLd } from '../../seo/schema';
@@ -91,6 +92,8 @@ const faq = [
           <div><dt>Typical non-linked mix</dt><dd>{pct(bench)}</dd><small>{period}</small></div>
         </dl>
         <p class="rate-strip__note">Next Bank of Israel rate decision: {day(policy.nextDecision)}.</p>
+
+        <CalcCta />
 
         <h2>Average rate by track, {period}</h2>
         <div class="table-wrap">

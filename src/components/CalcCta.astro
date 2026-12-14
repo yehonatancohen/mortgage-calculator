@@ -1,0 +1,46 @@
+---
+/**
+ * Hebrew hand-off to the calculators, near the top of reference pages that ChatGPT sends readers to.
+ * Always Hebrew and RTL: on the English rates page most arrivals asked their question in Hebrew.
+ */
+---
+<aside class="calc-cta" lang="he" dir="rtl" aria-label="מחשבונים בעברית">
+  <p class="calc-cta__title">שווה לכם למחזר? בדקו עם המספרים שלכם</p>
+  <p class="calc-cta__text">מזינים יתרה, החזר חודשי ושנים שנשארו, ורואים אם נשאר חיסכון אחרי העמלות. אם לא משתלם, המחשבון יגיד את זה.</p>
+  <div class="calc-cta__actions">
+    <a class="btn btn--primary" href="/" hreflang="he">למחשבון המחזור</a>
+    <a class="btn btn--secondary" href="/calculators/offer-compare/" hreflang="he">קיבלתם הצעות מהבנק? השוו ביניהן</a>
+  </div>
+</aside>
+
+<style>
+  .calc-cta {
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-5);
+    border: var(--border-w) solid var(--c-border-strong);
+    border-radius: var(--radius-lg);
+    background: var(--c-surface);
+    text-align: start;
+  }
+  .calc-cta p {
+    margin: 0;
+  }
+  .calc-cta__title {
+    font-size: var(--text-md);
+    font-weight: var(--fw-bold);
+  }
+  .calc-cta__text {
+    color: var(--c-text-2);
+  }
+  .calc-cta__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  /* Full width on phones, side by side once both buttons fit. */
+  .calc-cta__actions .btn {
+    flex: 1 1 14rem;
+    inline-size: auto;
+  }
+</style>

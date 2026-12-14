@@ -1,6 +1,7 @@
 ---
 /** How the calculators work: formulas, assumptions (live from data files), sources, full disclaimer. */
 import ProsePage from '../layouts/ProsePage.astro';
+import CalcCta from '../components/CalcCta.astro';
 import { datasets, refinanceAssumptions, sourcedValues } from '../../lib/data';
 import { formatILSRange, formatNumber, formatPercent } from '../../lib/mortgage';
 import { hebrewDate, hebrewMonth } from '../ui/dates';
@@ -18,6 +19,8 @@ const sources = [...new Set(values.map((v) => v.entry.source).filter((s) => s.st
   crumbs={[{ name: 'ראשי', path: '/' }, { name: 'איך אנחנו מחשבים', path: '/methodology/' }]}
   updated={updated}
 >
+  <CalcCta />
+
   <h2>הבהרה</h2>
   <p>המחשבונים באתר נותנים הערכה בלבד. הם אינם ייעוץ פיננסי, אינם הצעה לאשראי ואינם מחליפים בדיקה של בנק או של יועץ משכנתאות מוסמך. התוצאות מבוססות על הנתונים שהוזנו, על ממוצעים שפורסמו ועל הנחות מפושטות שמפורטות בעמוד זה. תנאי ההלוואה בפועל נקבעים על ידי הבנק ועשויים להיות שונים. אין לקבל החלטה פיננסית על סמך המחשבון בלבד.</p>
 
