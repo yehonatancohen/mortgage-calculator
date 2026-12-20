@@ -9,6 +9,12 @@ export interface Crumb {
 const abs = (path: string) => new URL(path, SITE.url).href;
 const orgId = () => abs('/#organization');
 
+/** Dataset license + creator, written out in full: Google flags a bare '@id' creator as missing. */
+export const datasetCredit = () => ({
+  license: abs('/terms/'),
+  creator: { '@type': 'Organization', '@id': orgId(), name: SITE.brand, url: abs('/') },
+});
+
 export const organizationLd = () => ({
   '@context': 'https://schema.org',
   '@type': 'Organization',
@@ -81,8 +87,7 @@ export const datasetLd = (o: { name: string; description: string; path: string; 
   temporalCoverage: o.temporalCoverage,
   isBasedOn: o.sourceUrl,
   variableMeasured: o.variables,
-  license: abs('/terms/'),
-  creator: { '@id': orgId() },
+  ...datasetCredit(),
   isAccessibleForFree: true,
 });
 

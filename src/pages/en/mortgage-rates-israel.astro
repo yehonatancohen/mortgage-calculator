@@ -10,7 +10,7 @@ import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import CalcCta from '../../components/CalcCta.astro';
 import { benchmarkRate, datasets, ratesHistory } from '../../../lib/data';
 import { payment } from '../../../lib/mortgage';
-import { faqLd } from '../../seo/schema';
+import { datasetCredit, faqLd } from '../../seo/schema';
 import { SITE } from '../../config/site';
 
 const r = datasets.rates;
@@ -67,6 +67,7 @@ const faq = [
       dateModified: updated,
       isBasedOn: r.tracks.prime.source,
       variableMeasured: tracks.map((t) => t.label),
+      ...datasetCredit(),
       isAccessibleForFree: true,
     },
     faqLd(faq),
