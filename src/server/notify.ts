@@ -98,6 +98,30 @@ export async function notifyAdminReview(env: Env, l: LeadSummary, adminUrl: stri
   );
 }
 
+/** A sample lead emailed to the advisor's own address, so a new advisor can confirm the email
+ * arrives before the first real lead. Nothing is stored, no webhook fires, and it never counts
+ * toward the advisor's trial quota. */
+export async function sendAdvisorTestEmail(env: Env, to: string, origin: string) {
+  const l: LeadSummary = {
+    id: 'test',
+    kind: 'refinance',
+    firstName: 'ליד בדיקה',
+    phone: '050-0000000',
+    timing: null,
+    tier: 'A',
+    score: null,
+    statusUrl: `${origin}/`,
+    lines: [
+      ['טלפון', '050-0000000 (לא אמיתי)'],
+      ['מתי לפעול', 'עכשיו'],
+      ['יתרת משכנתא', '₪850,000'],
+    ],
+  };
+  const intro = 'זה ליד בדיקה, לא לקוח אמיתי. ככה ייראה מייל של ליד חדש מתכל׳ס משכנתא. אם הוא הגיע אליך, הכל מחובר. אין צורך לחזור למספר.';
+  const email = await sendEmail(env, to, '[בדיקה] ליד חדש: ליד בדיקה (מחזור)', leadEmailHtml(l, intro, 'לאתר תכל׳ס משכנתא'));
+  return email ? { email } : { email, reason: env.RESEND_API_KEY && env.EMAIL_FROM ? 'Resend rejected the email' : 'RESEND_API_KEY or EMAIL_FROM not set' };
+}
+
 /** Owner test mode: the same email the advisor would get, sent to ADMIN_EMAIL instead. No
  * webhook, so the advisor's CRM never sees a test lead. */
 export async function notifyTestLead(env: Env, l: LeadSummary, status: string) {
