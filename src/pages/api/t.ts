@@ -90,6 +90,10 @@ export const POST: APIRoute = async ({ request }) => {
   if (os === 'Linux' && screen === '800x600') return new Response(null, { status: 204 });
   // Facebook's link-preview renderer reports a 2000x2000 screen; no phone or monitor is square at that size.
   if (screen === '2000x2000') return new Response(null, { status: 204 });
+  // The Facebook-comment agent's cloud browser. It often browses without any utm tag (reading the
+  // rates page, clicking around), so the utm check below misses it. 1364x1024 is no real display;
+  // 1408x880 could be a scaled one, so that size is dropped only on Linux.
+  if (screen === '1364x1024' || (os === 'Linux' && screen === '1408x880')) return new Response(null, { status: 204 });
 
   let utm: Record<string, string> = {};
   try {
