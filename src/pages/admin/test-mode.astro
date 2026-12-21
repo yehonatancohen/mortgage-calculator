@@ -9,7 +9,6 @@ import Base from '../../layouts/Base.astro';
 import { adminAuthorized, unauthorized } from '../../server/auth';
 import { getEnv } from '../../server/env';
 import { sameOrigin } from '../../server/guard';
-import { sendAdvisorTestEmail } from '../../server/notify';
 import { isTestRequest, testModeCookies } from '../../server/testmode';
 
 export const prerender = false;
@@ -22,22 +21,11 @@ Astro.response.headers.set('cache-control', 'no-store');
 let on = await isTestRequest(env, Astro.request);
 let message = '';
 if (Astro.request.method === 'POST' && sameOrigin(Astro.request)) {
-  const form = await Astro.request.formData();
-  const action = String(form.get('action') ?? '');
+  const action = String((await Astro.request.formData()).get('action') ?? '');
   if (action === 'on' || action === 'off') {
     on = action === 'on';
     for (const c of await testModeCookies(env, on)) Astro.response.headers.append('set-cookie', c);
     message = on ? 'מצב בדיקה הופעל בדפדפן הזה.' : 'מצב בדיקה כובה בדפדפן הזה.';
-  } else if (action === 'advisor-test') {
-    const advisor = await env.DB.prepare(`SELECT name, email FROM advisors WHERE id = ?1 AND active = 1`)
-      .bind(String(form.get('advisor') ?? ''))
-      .first<{ name: string; email: string | null }>();
-    if (!advisor?.email?.trim()) {
-      message = 'לא נמצא יועץ פעיל עם מייל.';
-    } else {
-      const r = await sendAdvisorTestEmail(env, advisor.email.trim(), env.PUBLIC_ORIGIN ?? Astro.url.origin);
-      message = r.email ? `ליד בדיקה נשלח במייל אל ${advisor.name}.` : `המייל לא נשלח: ${r.reason}`;
-    }
   } else if (action === 'clear') {
     await env.DB.batch([
       env.DB.prepare('DELETE FROM lead_events WHERE lead_id IN (SELECT id FROM leads WHERE is_test = 1)'),
@@ -74,9 +62,6 @@ if (env.ANALYTICS) {
   }
 }
 const origin = env.PUBLIC_ORIGIN ?? Astro.url.origin;
-const { results: advisors } = await env.DB.prepare(
-  `SELECT id, name FROM advisors WHERE active = 1 AND email IS NOT NULL AND trim(email) != '' ORDER BY name`,
-).all<{ id: string; name: string }>();
 const STATUS_LABEL: Record<string, string> = { delivered: 'היה נשלח ליועץ', held: 'היה ממתין לבדיקה', nurture: 'היה עובר לטיפוח', duplicate: 'כפול (בין לידי הבדיקה)' };
 const EVENT_LABEL: Record<string, string> = { created: 'נשמר', test_notified: 'מייל נשלח ל־ADMIN_EMAIL', notify_failed: 'המייל לא נשלח', outcome: 'עודכן סטטוס' };
 const reason = (data: string | null) => {
@@ -111,20 +96,6 @@ const reason = (data: string | null) => {
         <li>לידי בדיקה לא מופיעים ברשימות, בספירות, בייצוא ה־CSV ובדוחות של tachles-admin.</li>
       </ul>
     </section>
-
-    {advisors.length > 0 && (
-      <section>
-        <h2>ליד בדיקה ליועץ</h2>
-        <p class="meta-line">שולח ליועץ את אותו מייל שליד אמיתי שולח, מסומן [בדיקה] ועם מספר לא אמיתי. לא נשמר ולא נספר במכסה שלו.</p>
-        <form method="post" class="admin__actions">
-          <input type="hidden" name="action" value="advisor-test" />
-          <select name="advisor" aria-label="יועץ">
-            {advisors.map((a) => <option value={a.id}>{a.name}</option>)}
-          </select>
-          <button class="btn btn--secondary">שליחת ליד בדיקה</button>
-        </form>
-      </section>
-    )}
 
     <section>
       <h2>לידי בדיקה אחרונים (<bdi class="num">{leads.length}</bdi>)</h2>
