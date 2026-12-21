@@ -64,7 +64,7 @@ const askAdvisor = [
         </ol>
       </div>
       <div class="consents">
-        <label class="check">
+        <label class="check check--required">
           <input type="checkbox" name="consentContact" required />
           <span>{CONSENT.contact}</span>
         </label>
@@ -79,8 +79,8 @@ const askAdvisor = [
         <label>אל תמלאו שדה זה <input type="text" name="company" tabindex="-1" autocomplete="off" /></label>
       </div>
       {INTEGRATIONS.turnstileSiteKey && <div class="turnstile" data-turnstile data-sitekey={INTEGRATIONS.turnstileSiteKey}></div>}
-      <p class="form-error" role="alert" data-form-error></p>
       <div class="lead__footer">
+        <p class="form-error" role="alert" data-form-error></p>
         <button type="submit" class="btn btn--primary" data-submit>שליחת הבקשה</button>
       </div>
     </form>

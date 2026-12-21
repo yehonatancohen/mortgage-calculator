@@ -392,6 +392,22 @@
   block-size: 1.25rem;
   margin-block-start: 0.1em;
 }
+/* The one box that must be ticked: framed so it doesn't read as small print. */
+.check--required {
+  padding: var(--space-3);
+  border: var(--border-w) solid var(--c-border-strong);
+  border-radius: var(--radius-md);
+}
+.check--required:has([aria-invalid='true']) {
+  border-color: var(--c-danger);
+  background: color-mix(in oklch, var(--c-danger) 7%, var(--c-surface));
+  box-shadow: 0 0 0 1px var(--c-danger);
+}
+.lead .field__hint--attention,
+.lead__footer .form-error {
+  color: var(--c-danger);
+  font-weight: var(--fw-medium);
+}
 .consents__note {
   font-size: var(--text-xs);
   color: var(--c-text-3);

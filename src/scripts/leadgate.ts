@@ -5,6 +5,7 @@
 import { formatILMobile, isValidILMobile } from '../../lib/mortgage';
 import { entryPage, referrer, sessionId, track, utm } from './analytics';
 import { chipGroup } from './chips';
+import { reducedMotion } from './motion';
 
 type InputsFn = () => Record<string, unknown>;
 const contexts = new WeakMap<HTMLElement, InputsFn>();
@@ -109,16 +110,27 @@ export function initLeadGate(root: HTMLElement) {
     if (input instanceof HTMLInputElement) input.setAttribute('aria-invalid', String(attention));
   }
 
+  /** Short names for the summary beside the submit button. */
+  const MISSING: Record<string, string> = { firstName: 'שם פרטי', phone: 'טלפון נייד תקין', timing: 'מתי לפעול', consentContact: 'סימון האישור' };
+  let missing: string[] = [];
+
   function check(): HTMLElement | null {
     let first: HTMLElement | null = null;
+    missing = [];
     const flag = (k: string, ok: boolean, msg: string, el: HTMLElement, fallback = '') => {
       setHint(k, ok ? fallback : msg, !ok);
+      if (!ok) missing.push(k);
       if (!ok && !first) first = el;
     };
     flag('firstName', name.value.trim().length >= 2, 'נא להזין שם פרטי.', name);
     flag('phone', isValidILMobile(phone.value), 'מספר נייד ישראלי בן 10 ספרות, למשל 050-123-4567.', phone, phoneHintDefault);
     flag('timing', timing !== null, 'נא לבחור אחת מהאפשרויות.', form.querySelector<HTMLElement>('[data-timing] [data-answer]')!);
-    flag('consentContact', consent.checked, 'כדי שיועץ יוכל לחזור אליך, צריך לאשר.', consent);
+    flag('consentContact', consent.checked, 'כדי שיועץ יוכל לחזור אליך, צריך לסמן כאן.', consent);
+    formError.textContent = !missing.length
+      ? ''
+      : missing.length === 1 && missing[0] === 'consentContact'
+        ? 'הבקשה עוד לא נשלחה. נשאר רק לסמן את האישור.'
+        : `הבקשה עוד לא נשלחה. חסר: ${missing.map((k) => MISSING[k]).join(', ')}.`;
     return first;
   }
 
@@ -190,7 +202,15 @@ export function initLeadGate(root: HTMLElement) {
     attempted = true;
     const invalid = check();
     if (invalid) {
-      invalid.focus();
+      track('lead_submit_blocked', { kind, missing: missing.join(',') });
+      // Every press must visibly answer: bring the field to mid-screen (clear of the sticky footer)
+      // and nudge it, even when it already has focus from the previous press.
+      invalid.focus({ preventScroll: true });
+      const target = invalid.closest<HTMLElement>('.check, .field') ?? invalid;
+      target.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
+      for (const el of [target, formError]) {
+        if (!reducedMotion()) el.animate({ transform: ['none', 'translateX(6px)', 'translateX(-6px)', 'translateX(3px)', 'none'] }, 320);
+      }
       return;
     }
     const btn = form.querySelector<HTMLButtonElement>('[data-submit]')!;
