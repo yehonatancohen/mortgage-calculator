@@ -164,7 +164,10 @@ const typeOptions = Object.entries(OFFER_TRACK_LABELS) as [OfferTrackType, strin
     const { example, averages } = JSON.parse(root.querySelector('[data-offer-example]')!.textContent!) as { example: OfferState; averages: Record<OfferTrackType, number> };
     let fromHash: OfferState | null = null;
     try { fromHash = location.hash.length > 1 ? decodeOffers(decodeURIComponent(location.hash)) : null; } catch { /* a cut-off link */ }
-    const start: OfferState = fromHash ?? example;
+    // "#m=1" with no tracks (links from the average-rate pages): one empty offer against the average,
+    // so example numbers never look like the reader's own. render() rewrites it to "a=;i=2;m=1".
+    const blankMarket = /^#(a=;i=[\d.]+;)?m=1$/.test(location.hash);
+    const start: OfferState = fromHash ?? (blankMarket ? { a: [], b: [], inflation: example.inflation, market: true } : example);
     let market = start.market === true;
     /** The second offer, kept while the average is on screen so switching back doesn't lose it. */
     let secondOffer: OfferTrack[] = market ? example.b : start.b;

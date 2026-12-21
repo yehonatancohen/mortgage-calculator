@@ -1,6 +1,7 @@
 ---
 import ProsePage from '../../layouts/ProsePage.astro';
 import Blocks from '../../components/Blocks.astro';
+import CalcCta from '../../components/CalcCta.astro';
 import Icon from '../../components/Icon.astro';
 import { buildQuestions, QUESTION_TITLES } from '../../config/questions';
 import { articleLd, faqLd } from '../../seo/schema';
@@ -24,6 +25,8 @@ const faq = [{ q: q.question, a: q.short }, ...q.followUps];
   sources={q.sources}
   related={[q.tool, ...(q.extraLinks ?? []), ...q.related.map((s) => ({ href: `/questions/${s}/`, title: QUESTION_TITLES[s]!, text: 'שאלה קשורה' }))]}
 >
+  {q.cta && <CalcCta {...q.cta} />}
+
   <h2>הנתונים</h2>
   <Blocks blocks={q.data} />
 

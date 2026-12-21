@@ -2,14 +2,27 @@
 /**
  * Hebrew hand-off to the calculators, near the top of reference pages that ChatGPT sends readers to.
  * Always Hebrew and RTL: on the English rates page most arrivals asked their question in Hebrew.
+ * Defaults lead with the refinance calculator; pages with another reader intent pass their own copy.
  */
+interface Props {
+  title?: string;
+  text?: string;
+  primary?: { href: string; label: string };
+  secondary?: { href: string; label: string };
+}
+const {
+  title = 'שווה לכם למחזר? בדקו עם המספרים שלכם',
+  text = 'מזינים יתרה, החזר חודשי ושנים שנשארו, ורואים אם נשאר חיסכון אחרי העמלות. אם לא משתלם, המחשבון יגיד את זה.',
+  primary = { href: '/', label: 'למחשבון המחזור' },
+  secondary = { href: '/calculators/offer-compare/', label: 'קיבלתם הצעות מהבנק? השוו ביניהן' },
+} = Astro.props;
 ---
 <aside class="calc-cta" lang="he" dir="rtl" aria-label="מחשבונים בעברית">
-  <p class="calc-cta__title">שווה לכם למחזר? בדקו עם המספרים שלכם</p>
-  <p class="calc-cta__text">מזינים יתרה, החזר חודשי ושנים שנשארו, ורואים אם נשאר חיסכון אחרי העמלות. אם לא משתלם, המחשבון יגיד את זה.</p>
+  <p class="calc-cta__title">{title}</p>
+  <p class="calc-cta__text">{text}</p>
   <div class="calc-cta__actions">
-    <a class="btn btn--primary" href="/" hreflang="he">למחשבון המחזור</a>
-    <a class="btn btn--secondary" href="/calculators/offer-compare/" hreflang="he">קיבלתם הצעות מהבנק? השוו ביניהן</a>
+    <a class="btn btn--primary" href={primary.href} hreflang="he">{primary.label}</a>
+    <a class="btn btn--secondary" href={secondary.href} hreflang="he">{secondary.label}</a>
   </div>
 </aside>
 

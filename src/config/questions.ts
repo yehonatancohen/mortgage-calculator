@@ -43,6 +43,8 @@ export interface Question {
   /** ISO date of the newest input used. */
   updated: string;
   tool: { href: string; title: string; text: string };
+  /** Calculator hand-off right under the answer, for pages whose readers arrive with an offer in hand. */
+  cta?: { title: string; text: string; primary: { href: string; label: string }; secondary: { href: string; label: string } };
   followUps: { q: string; a: string }[];
   related: string[];
   /** Links to pages outside /questions/ (e.g. a full data page), shown alongside `tool` and `related`. */
@@ -135,6 +137,12 @@ export function buildQuestions(): Question[] {
     sources: [src.rates],
     updated: ratesUpdated,
     tool: { href: '/', title: 'הריבית שלך גבוהה מהממוצע?', text: 'בדקו כמה תחסכו במחזור.' },
+    cta: {
+      title: 'הציעו לכם ריבית? השוו אותה לממוצע',
+      text: 'מזינים את המסלולים מההצעה ורואים כמה ההפרש מהממוצע שווה בשקלים. אם ההצעה טובה, המחשבון יגיד את זה.',
+      primary: { href: '/calculators/offer-compare/#m=1', label: 'להשוואת ההצעה לממוצע' },
+      secondary: { href: '/', label: 'כבר יש משכנתא? בדקו מחזור' },
+    },
     followUps: [
       { q: 'איפה רואים את השינוי לאורך זמן?', a: 'בעמוד ריבית משכנתא היום יש היסטוריה חודשית והשוואה לחודש ולשנה קודמים לכל מסלול.' },
       { q: 'האם הריבית בבנק שלי תהיה זהה לממוצע?', a: 'לא בהכרח. הבנקים נותנים ריבית אישית, וההפרש מהממוצע יכול להיות משמעותי בשני הכיוונים.' },
