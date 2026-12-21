@@ -86,7 +86,10 @@ export const POST: APIRoute = async ({ request }) => {
   const { device, browser, os } = parseDevice(ua);
   // Automated browsers that don't say so in the UA (e.g. the conversion-review agent's own page
   // checks) still report headless Chrome's default 800x600 screen on Linux — no real visitor does.
-  if (os === 'Linux' && str(body.screen, 24) === '800x600') return new Response(null, { status: 204 });
+  const screen = str(body.screen, 24);
+  if (os === 'Linux' && screen === '800x600') return new Response(null, { status: 204 });
+  // Facebook's link-preview renderer reports a 2000x2000 screen; no phone or monitor is square at that size.
+  if (screen === '2000x2000') return new Response(null, { status: 204 });
 
   let utm: Record<string, string> = {};
   try {
@@ -94,6 +97,11 @@ export const POST: APIRoute = async ({ request }) => {
   } catch {
     utm = {};
   }
+  // Our own automations: the Facebook-comment agent opens its links with utm_source=bot-check to read
+  // the numbers, and its cloud browser is desktop Chrome on Linux. Real Facebook visitors arrive on
+  // phones (Android/iOS) or Windows/macOS, so Linux desktop + utm_source=facebook is the agent too.
+  const source = String(utm['utm_source'] ?? '').toLowerCase();
+  if (source === 'bot-check' || (os === 'Linux' && source === 'facebook')) return new Response(null, { status: 204 });
   const referrer = str(body.referrer, 300);
   let referrerHost = '';
   try {
