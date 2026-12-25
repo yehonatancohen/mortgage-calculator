@@ -235,8 +235,10 @@ const jsonLd = [
 
 <script>
   import { formatILS, formatPercent, payment } from '../../lib/mortgage';
+  import { trackOnce } from '../scripts/analytics';
   // Compares an offered rate with this month's average for the same track (data-tracks), in points
-  // and in shekels a month on ₪1M over 25 years. Runs in the browser only; nothing is sent.
+  // and in shekels a month on ₪1M over 25 years. Runs in the browser only; analytics
+  // gets that the checker was used, never the rate or the track.
   const form = document.querySelector<HTMLFormElement>('[data-offer-check]');
   if (form) {
     const tracks = JSON.parse(form.dataset.tracks ?? '[]') as { id: string; label: string; avg: number }[];
@@ -262,6 +264,7 @@ const jsonLd = [
       compareLink.href = `/calculators/offer-compare/#a=${ti}-1000000-${rate}-25;b=${ti}-1000000-${t.avg}-25;i=2`;
       compareLink.textContent = gap > 0 ? 'הריבית מעל הממוצע — השוו את כל ההצעה ובדקו הוזלה' : 'הזינו את כל המסלולים בהצעה להשוואה מלאה';
       actions.hidden = false;
+      trackOnce('calculator_used', { calc: 'rate-check' });
     };
     form.addEventListener('input', update);
     form.addEventListener('submit', (e) => e.preventDefault());

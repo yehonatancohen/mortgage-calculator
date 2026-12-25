@@ -268,6 +268,10 @@ const typeOptions = Object.entries(OFFER_TRACK_LABELS) as [OfferTrackType, strin
 
     root.addEventListener('input', render);
     root.addEventListener('change', render);
+    // Only the offers' own fields count: the scan's file input and the lead form are inside root too.
+    root.addEventListener('input', (e) => {
+      if ((e.target as HTMLElement).closest('.offer-row, [data-inflation]') && summarizeOffers(current()).complete) trackOnce('calculator_used', { calc: 'offer-compare' });
+    });
     root.querySelector('[data-copy]')!.addEventListener('click', async (e) => {
       const b = e.currentTarget as HTMLButtonElement;
       track('offer_shared', { via: 'copy' });
