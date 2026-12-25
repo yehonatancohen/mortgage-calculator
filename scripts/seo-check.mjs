@@ -1,6 +1,6 @@
 /**
  * Post-build guard for URL hygiene (run after `npm run build`).
- * Calculator variants such as /?b=…&p=…&y=… are created in the browser only (history.replaceState),
+ * Calculator variants such as /?b=…&p=…&y=… only exist in links visitors shared,
  * so crawlers must never be given a reason to index them. This checks that:
  *  - every built page declares a canonical URL without a query string,
  *  - the sitemap lists no URL with a query string,

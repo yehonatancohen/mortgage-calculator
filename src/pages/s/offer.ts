@@ -3,7 +3,8 @@
  * WhatsApp and Facebook never see a URL's #hash, so the calculator's own address always previews the
  * same generic card. This page carries the numbers in the query instead: link scrapers read its
  * og: tags (title, text and image with the real figures), people are sent straight on to the calculator.
- * The numbers are used to answer the request and are not stored.
+ * The numbers are used to answer the request and are not stored. The referrer policy keeps them out of
+ * document.referrer on the calculator, which analytics tools send.
  *
  * Not built on Base.astro on purpose: og:url must be this exact URL, or Facebook would re-scrape the
  * generic calculator page instead.
@@ -50,6 +51,6 @@ export const GET: APIRoute = ({ url }) => {
 <h1 style="font-size:1.5rem">${esc(title)}</h1><p>${esc(description)}</p><p><a href="${esc(target)}">פתיחת ההשוואה במחשבון</a></p>
 </body></html>`;
   return new Response(html, {
-    headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=3600', 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin' },
+    headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=3600', 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin' },
   });
 };

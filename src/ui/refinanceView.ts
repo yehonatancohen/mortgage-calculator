@@ -252,7 +252,7 @@ const formatNumberPp = (fraction: number) => `${(Math.round(fraction * 1000) / 1
 /** A percent already expressed in percent (0.67 → "0.67%"). */
 const pctText = (percent: number) => `${Number(percent.toFixed(2))}%`;
 
-/** URL <-> state. Short keys keep shared links readable. */
+/** Params <-> state. Old shared links carry these in the address; the page itself keeps them in history.state. */
 const TAKEN_KEYS = ['before2015', '2015to2019', '2020to2022', 'since2023', 'unknown'] as const;
 const YNU_KEYS = ['yes', 'no', 'unknown'] as const;
 const GOAL_KEYS = ['lower', 'shorten', 'consolidate', 'cashout', 'unknown'] as const;
@@ -275,6 +275,14 @@ export function stateFromParams(p: URLSearchParams, defaults: RefiState, bounds:
     goal: pick('g', GOAL_KEYS),
     reportedFee: p.has('rf') && Number.isFinite(Number(p.get('rf'))) && Number(p.get('rf')) >= 0 && Number(p.get('rf')) <= 5_000_000 ? Math.round(Number(p.get('rf'))) : undefined,
   };
+}
+
+/** A query string without the calculator's own keys. Campaign tags and click ids stay. */
+export function withoutStateParams(search: string): string {
+  const p = new URLSearchParams(search);
+  for (const k of ['b', 'p', 'y', 't', 'f', 'g', 'rf', 's']) p.delete(k);
+  const rest = p.toString();
+  return rest && `?${rest}`;
 }
 
 export function paramsFromState(s: RefiState, step: string): URLSearchParams {
