@@ -3,7 +3,7 @@
  * All numbers come from lib/mortgage through the shared view model (src/ui/refinanceView.ts).
  */
 import { formatILS, formatWhileTyping, parseAmount } from '../../lib/mortgage';
-import { paramsFromState, refinanceView, stateFromParams, type RefiData, type RefiState, type RefiView } from '../ui/refinanceView';
+import { paramsFromState, refinanceView, stateFromParams, withoutStateParams, type RefiData, type RefiState, type RefiView } from '../ui/refinanceView';
 import { track, trackOnce } from './analytics';
 import { chipGroup, type ChipGroup } from './chips';
 import { enhanceField, type FieldApi } from './fields';
@@ -28,7 +28,9 @@ export function initRefinance(root: HTMLElement) {
   const $$ = <T extends HTMLElement = HTMLElement>(sel: string) => [...root.querySelectorAll<T>(sel)];
   const out = (k: string) => $$(`[data-out="${k}"]`);
 
-  const initialParams = new URLSearchParams(location.search);
+  // The figures live in history.state, never in the address: Google Analytics and Clarity send the address.
+  const initialParams = new URLSearchParams(history.state?.q ?? location.search);
+  const entry = (s: Step) => ({ step: s, q: paramsFromState(state, s).toString() });
   let state: RefiState = stateFromParams(initialParams, cfg.defaults, cfg.bounds);
   let view: RefiView = refinanceView(state, data);
   let step: Step = 'inputs';
@@ -262,7 +264,7 @@ export function initRefinance(root: HTMLElement) {
     view = refinanceView(state, data);
     render(prev, view);
     clearTimeout(urlTimer);
-    urlTimer = window.setTimeout(() => history.replaceState({ step }, '', `?${paramsFromState(state, step)}`), 250);
+    urlTimer = window.setTimeout(() => history.replaceState(entry(step), ''), 250);
   }
 
   // ---------- Navigation ----------
@@ -301,11 +303,11 @@ export function initRefinance(root: HTMLElement) {
       show(s);
       focusFor(s);
     }, dir);
-    if (push) history.pushState({ step: s }, '', `?${paramsFromState(state, s)}`);
+    if (push) history.pushState(entry(s), '');
     const top = root.getBoundingClientRect().top;
     if (top < 0) root.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
 
-    if (from === 'inputs' && s === 'result') trackOnce('step1_complete', { balance: state.balance, years: state.years });
+    if (from === 'inputs' && s === 'result') trackOnce('step1_complete');
     if (s === 'result') trackOnce('result_view', { kind: view.kind });
     if (s === 'lead') {
       trackOnce('lead_gate_view');
@@ -341,7 +343,9 @@ export function initRefinance(root: HTMLElement) {
   $$('[data-back]').forEach((b) => b.addEventListener('click', () => history.back()));
 
   addEventListener('popstate', (e) => {
-    const params = new URLSearchParams(location.search);
+    // An in-page link (#…) opens an entry without our state: keep what is on screen.
+    if (!e.state?.q) return history.replaceState(entry(step), '');
+    const params = new URLSearchParams(e.state.q);
     const prev = view;
     // Tracks are not kept in the URL; while the tracks editor is open they stay as typed.
     state = { ...stateFromParams(params, cfg.defaults, cfg.bounds), tracks: tracks.active() ? state.tracks : undefined };
@@ -368,6 +372,6 @@ export function initRefinance(root: HTMLElement) {
   render(view, view);
   const startStep = restorable(initialParams.get('s'));
   show(startStep === 'lead' && !view.qualifies ? 'alert' : startStep);
-  history.replaceState({ step }, '', location.search ? `?${paramsFromState(state, step)}` : location.pathname);
+  history.replaceState(entry(step), '', location.pathname + withoutStateParams(location.search) + location.hash);
   root.classList.add('is-ready');
 }

@@ -168,6 +168,7 @@ const faq = [
     const select = (sel: string) => sinceRoot.querySelector(sel) as unknown as { value: string };
     const month = select('[data-month]'), year = select('[data-year]');
     const wa = sinceRoot.querySelector<HTMLAnchorElement>('[data-wa]')!;
+    let message = '';
     const state = { ...initial };
     const render = () => {
       const v = cpiSinceView(state, series);
@@ -178,7 +179,7 @@ const faq = [
       }
       const link = `${location.origin}${location.pathname}#b=${state.balance}&m=${state.taken}`;
       wa.hidden = !v.share;
-      wa.href = `https://wa.me/?text=${encodeURIComponent(`${v.share}\n${link}`)}`;
+      message = `${v.share}\n${link}`;
     };
     const changed = () => {
       trackOnce('cpi_since_used');
@@ -189,7 +190,10 @@ const faq = [
       changed();
     });
     // A shared link opens with the sender's numbers.
-    const q = new URLSearchParams(location.hash.slice(1));
+    // Moved from the address to history.state, because analytics tools send the address.
+    const shared: string = location.hash.slice(1) || (history.state?.since ?? '');
+    const q = new URLSearchParams(shared);
+    if (q.has('b')) history.replaceState({ since: shared }, '', location.pathname + location.search);
     const b = Number(q.get('b')), m = q.get('m') ?? '';
     if (b >= 1_000 && b <= 20_000_000 && /^20\d\d-(0[1-9]|1[0-2])$/.test(m) && series.some((x) => x.year === Number(m.slice(0, 4)))) {
       state.balance = Math.round(b);
@@ -202,7 +206,12 @@ const faq = [
       state.taken = `${year.value}-${month.value}`;
       changed();
     }));
-    wa.addEventListener('click', () => track('cpi_since_shared'));
+    // The message is not in the href: analytics tools send the address of a clicked link.
+    wa.addEventListener('click', (e) => {
+      e.preventDefault();
+      track('cpi_since_shared');
+      window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
+    });
     render();
   }
 

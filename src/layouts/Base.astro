@@ -100,7 +100,8 @@ const ld = [organizationLd(), ...(path === '/' ? [websiteLd()] : []), ...(breadc
           // loaded — calling window.clarity() any earlier would be a no-op.
           try { const sid = sessionStorage.getItem('mc_session'); if (sid) window.clarity('set', 'session_id', sid); } catch {}
         };
-        'requestIdleCallback' in window ? requestIdleCallback(load, { timeout: 4000 }) : addEventListener('load', () => setTimeout(load, 1500));
+        // Not before the page's own scripts ran: they take a shared link's figures out of the address.
+        addEventListener('DOMContentLoaded', () => ('requestIdleCallback' in window ? requestIdleCallback(load, { timeout: 4000 }) : setTimeout(load, 1500)));
       </script>
     )}
 
@@ -117,7 +118,8 @@ const ld = [organizationLd(), ...(path === '/' ? [websiteLd()] : []), ...(breadc
           window.gtag('js', new Date());
           window.gtag('config', id, { anonymize_ip: false });
         };
-        'requestIdleCallback' in window ? requestIdleCallback(loadGa4, { timeout: 4000 }) : addEventListener('load', () => setTimeout(loadGa4, 1500));
+        // Not before the page's own scripts ran: they take a shared link's figures out of the address.
+        addEventListener('DOMContentLoaded', () => ('requestIdleCallback' in window ? requestIdleCallback(loadGa4, { timeout: 4000 }) : setTimeout(loadGa4, 1500)));
       </script>
     )}
   </body>

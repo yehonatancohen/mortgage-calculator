@@ -111,7 +111,7 @@ const typeOptions = Object.entries(OFFER_TRACK_LABELS) as [OfferTrackType, strin
     <p class="offer-compare__verdict" aria-live="polite" data-verdict></p>
     <div class="offer-compare__share">
       <button type="button" class="btn btn--secondary" data-copy>העתקת קישור להשוואה</button>
-      <a class="btn btn--secondary" data-wa target="_blank" rel="noopener">שליחה בוואטסאפ</a>
+      <a class="btn btn--secondary" data-wa target="_blank" rel="noopener" href="https://wa.me/">שליחה בוואטסאפ</a>
     </div>
     <div class="offer-compare__cta">
       <button type="button" class="btn btn--primary" data-open-lead>לבדיקה חינם מול יועץ: האם אפשר לשפר את ההצעות?</button>
@@ -162,11 +162,14 @@ const typeOptions = Object.entries(OFFER_TRACK_LABELS) as [OfferTrackType, strin
   if (root) {
     type Partialish = Omit<OfferTrack, 'years'> & { years?: number };
     const { example, averages } = JSON.parse(root.querySelector('[data-offer-example]')!.textContent!) as { example: OfferState; averages: Record<OfferTrackType, number> };
+    // Shared links bring the figures after the #. From there they move to history.state, because
+    // analytics tools send the address.
+    const saved: string = location.hash.length > 1 ? location.hash : (history.state?.offers ?? '');
     let fromHash: OfferState | null = null;
-    try { fromHash = location.hash.length > 1 ? decodeOffers(decodeURIComponent(location.hash)) : null; } catch { /* a cut-off link */ }
+    try { fromHash = saved ? decodeOffers(decodeURIComponent(saved)) : null; } catch { /* a cut-off link */ }
     // "#m=1" with no tracks (links from the average-rate pages): one empty offer against the average,
     // so example numbers never look like the reader's own. render() rewrites it to "a=;i=2;m=1".
-    const blankMarket = /^#(a=;i=[\d.]+;)?m=1$/.test(location.hash);
+    const blankMarket = /^#(a=;i=[\d.]+;)?m=1$/.test(saved);
     const start: OfferState = fromHash ?? (blankMarket ? { a: [], b: [], inflation: example.inflation, market: true } : example);
     let market = start.market === true;
     /** The second offer, kept while the average is on screen so switching back doesn't lose it. */
@@ -214,6 +217,7 @@ const typeOptions = Object.entries(OFFER_TRACK_LABELS) as [OfferTrackType, strin
     const wa = root.querySelector<HTMLAnchorElement>('[data-wa]')!;
     const scanB = root.querySelector<HTMLElement>('[data-scan-for="b"]')!;
     let link = location.href;
+    let message = '';
 
     const inflationNow = () => Math.min(10, Math.max(0, num(inflEl.value) || 0));
     const current = (): OfferState =>
@@ -250,9 +254,9 @@ const typeOptions = Object.entries(OFFER_TRACK_LABELS) as [OfferTrackType, strin
         return tr;
       }));
       verdict.textContent = offerVerdict(v, market);
-      history.replaceState(null, '', `#${encodeOffers(s)}`);
+      history.replaceState({ offers: `#${encodeOffers(s)}` }, '', location.pathname + location.search);
       link = v.complete ? `${location.origin}/s/offer/?${offerQuery(s)}` : `${location.origin}${location.pathname}`;
-      wa.href = `https://wa.me/?text=${encodeURIComponent(`${offerPreview(s, v).title}\n${link}`)}`;
+      message = `${offerPreview(s, v).title}\n${link}`;
     }
 
     const against = chipGroup(root.querySelector<HTMLElement>('[data-against]')!, (value) => {
@@ -278,7 +282,12 @@ const typeOptions = Object.entries(OFFER_TRACK_LABELS) as [OfferTrackType, strin
       try { await navigator.clipboard.writeText(link); b.textContent = 'הקישור הועתק'; } catch { prompt('העתיקו את הקישור:', link); }
       setTimeout(() => (b.textContent = 'העתקת קישור להשוואה'), 1800);
     });
-    wa.addEventListener('click', () => track('offer_shared', { via: 'whatsapp' }));
+    // The message is not in the href: analytics tools send the address of a clicked link.
+    wa.addEventListener('click', (e) => {
+      e.preventDefault();
+      track('offer_shared', { via: 'whatsapp' });
+      window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
+    });
 
     // ---------- Optional: fill an offer from a photo/PDF of the bank's approval in principle ----------
     const scanRoot = root.querySelector<HTMLElement>('[data-scan]')!;
