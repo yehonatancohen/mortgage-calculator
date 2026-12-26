@@ -86,6 +86,8 @@ const ld = [organizationLd(), ...(path === '/' ? [websiteLd()] : []), ...(breadc
     {!bare && (
       <script>
         import { initAnalytics } from '../scripts/analytics';
+        import { initRecordingPrivacy } from '../scripts/recording';
+        initRecordingPrivacy();
         initAnalytics();
       </script>
     )}

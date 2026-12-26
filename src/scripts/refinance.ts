@@ -9,6 +9,7 @@ import { chipGroup, type ChipGroup } from './chips';
 import { enhanceField, type FieldApi } from './fields';
 import { setLeadContext } from './leadgate';
 import { countTo, reducedMotion, transition } from './motion';
+import { setPrivateVar } from './recording';
 import { initTracks } from './tracks';
 
 const QUESTIONS = ['q-taken', 'q-fixed', 'q-goal'] as const;
@@ -124,7 +125,7 @@ export function initRefinance(root: HTMLElement) {
     };
     scanRoot.hidden = false;
     btn.addEventListener('click', () => fileInput.click());
-    fileInput.addEventListener('change', async () => {
+    fileInput.addEventListener('input', async () => {
       const file = fileInput.files?.[0];
       fileInput.value = '';
       if (!file) return;
@@ -189,13 +190,13 @@ export function initRefinance(root: HTMLElement) {
       el.textContent = v.sentence;
     });
     if (numeric) {
-      figure.style.setProperty('--chars', String(v.figure.length));
+      setPrivateVar(figure, '--chars', String(v.figure.length));
       countTo(figure, from, [v.low, v.high], figureText);
     }
     out('sub').forEach((el) => (el.textContent = v.sub));
 
     const pv = out('preview')[0]!;
-    pv.style.setProperty('--chars', String(v.preview.length));
+    setPrivateVar(pv, '--chars', String(v.preview.length));
     if (numeric && prevNumeric) countTo(pv, from, [v.low, v.high], figureText);
     else pv.textContent = v.preview;
     preview.dataset.kind = v.kind;
@@ -208,8 +209,8 @@ export function initRefinance(root: HTMLElement) {
     out('today').forEach((el) => (el.textContent = v.todayText));
     out('after').forEach((el) => (el.textContent = v.afterText));
     out('after-bar').forEach((el) => {
-      el.style.setProperty('--w', `${v.afterHiPct}%`);
-      el.style.setProperty('--lo', `${((v.afterLoPct / v.afterHiPct) * 100).toFixed(1)}%`);
+      setPrivateVar(el, '--w', `${v.afterHiPct}%`);
+      setPrivateVar(el, '--lo', `${((v.afterLoPct / v.afterHiPct) * 100).toFixed(1)}%`);
     });
     out('costs').forEach((el) => (el.textContent = v.costs));
 

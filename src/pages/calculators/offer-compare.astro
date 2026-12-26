@@ -59,7 +59,7 @@ const typeOptions = Object.entries(OFFER_TRACK_LABELS) as [OfferTrackType, strin
   sources={[{ label: 'בנק ישראל: דוח חודשי על הלוואות לדיור (ריביות הדוגמה)', url: t.prime.source }]}
   next={{ href: '/ribit-mashkanta-hayom/', title: 'הריבית שהציעו לכם טובה?', text: 'השוו כל מסלול לממוצע של החודש.' }}
 >
-  <div class="card calc-card offer-compare" data-offer-compare>
+  <div class="card calc-card offer-compare" data-offer-compare data-clarity-mask="true">
     <script type="application/json" data-offer-example set:html={JSON.stringify({ example: { a: exA, b: exB, inflation }, averages: offerAverages })} />
     <div class="question question--inline offer-compare__against">
       <span class="field__label" id="offer-against">משווים מול</span>
@@ -249,6 +249,7 @@ const typeOptions = Object.entries(OFFER_TRACK_LABELS) as [OfferTrackType, strin
       results.replaceChildren(...rows.map(([h, a, b]) => {
         const tr = document.createElement('tr');
         const th = Object.assign(document.createElement('th'), { scope: 'row', textContent: h });
+        th.setAttribute('data-clarity-unmask', 'true'); // a row name, not a figure
         const td = (v: string) => Object.assign(document.createElement('td'), { className: 'num', textContent: v });
         [th, td(a), td(b)].forEach((c) => tr.appendChild(c));
         return tr;
@@ -298,7 +299,7 @@ const typeOptions = Object.entries(OFFER_TRACK_LABELS) as [OfferTrackType, strin
     const say = (text: string, kind: 'busy' | 'ok' | 'error') => { status.textContent = text; status.dataset.kind = kind; };
     scanRoot.hidden = false;
     scanBtns.forEach((b) => b.addEventListener('click', () => { scanFor = b.dataset.scanFor as 'a' | 'b'; fileInput.click(); }));
-    fileInput.addEventListener('change', async (e) => {
+    fileInput.addEventListener('input', async (e) => {
       e.stopPropagation();
       const file = fileInput.files?.[0];
       fileInput.value = '';

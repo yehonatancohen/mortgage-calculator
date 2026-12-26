@@ -64,7 +64,7 @@ const questions = [
 
 const figureStyle = (text: string) => `--chars: ${text.length}`;
 ---
-<div class="calc card" data-refi data-step="inputs">
+<div class="calc card" data-refi data-step="inputs" data-clarity-mask="true">
   <script type="application/json" data-refi-data set:html={JSON.stringify({ ...data, defaults: REFI.defaults, bounds: { balance: [REFI.balance.min, 20_000_000], payment: [300, 200_000], years: [REFI.years.min, REFI.years.max] } })} />
   <p class="visually-hidden" aria-live="polite" data-announce></p>
 

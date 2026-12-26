@@ -98,7 +98,7 @@ const askAdvisor = [
   <!-- Stage: one-time code -->
   <div class="lead__stage" data-stage="otp" hidden>
     <h2 class="lead__title" tabindex="-1" data-otp-title>הזנת קוד אימות</h2>
-    <p class="lead__text">שלחנו קוד בן 6 ספרות ל־<bdi class="num" data-otp-phone></bdi>. <button type="button" class="link-btn" data-change-phone>שינוי מספר</button></p>
+    <p class="lead__text" data-clarity-mask="true">שלחנו קוד בן 6 ספרות ל־<bdi class="num" data-otp-phone></bdi>. <button type="button" class="link-btn" data-change-phone>שינוי מספר</button></p>
     <form class="lead__form" data-otp-form novalidate>
       <div class="otp" data-otp dir="ltr" role="group" aria-label="קוד אימות">
         {[0, 1, 2, 3, 4, 5].map((i) => (
@@ -114,7 +114,7 @@ const askAdvisor = [
           />
         ))}
       </div>
-      <p class="field__hint" data-dev-code hidden></p>
+      <p class="field__hint" data-dev-code hidden data-clarity-mask="true"></p>
       <p class="form-error" role="alert" data-otp-error></p>
       <div class="lead__footer">
         <button type="submit" class="btn btn--primary" data-verify>אימות ושליחה</button>
@@ -124,7 +124,7 @@ const askAdvisor = [
   </div>
 
   <!-- Stage: done -->
-  <div class="lead__stage lead__done" data-stage="done" hidden>
+  <div class="lead__stage lead__done" data-stage="done" hidden data-clarity-mask="true">
     <div class="done-mark" aria-hidden="true"><Icon name="check" /></div>
     <h2 class="lead__title" tabindex="-1" data-clarity-mask="true" data-done-title>הבקשה התקבלה</h2>
     <p class="lead__text">יועץ משכנתאות יחזור אליך.</p>

@@ -10,7 +10,7 @@ interface Props {
 const { initial } = Astro.props;
 const v = monthlyView(initial);
 ---
-<div class="card calc-card" data-calc="monthly-payment">
+<div class="card calc-card" data-calc="monthly-payment" data-clarity-mask="true">
   <script type="application/json" data-calc-data set:html={JSON.stringify({ initial })} />
   <p class="visually-hidden" aria-live="polite" data-announce></p>
   <div class="calc-card__fields">

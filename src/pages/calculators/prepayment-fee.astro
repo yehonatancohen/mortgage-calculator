@@ -36,7 +36,7 @@ const faq = [
   sources={[{ label: 'צו הבנקאות (פירעון מוקדם של הלוואה לדיור), התשס"ב-2002', url: 'https://www.boi.org.il/media/qy5cow0l/116.pdf' }]}
   next={{ href: '/', title: 'משתלם למחזר גם אחרי העמלה?', text: 'מחשבון המחזור מחסיר את העמלה ומציג חיסכון נטו.' }}
 >
-  <div class="card calc-card" data-calc="prepayment-fee">
+  <div class="card calc-card" data-calc="prepayment-fee" data-clarity-mask="true">
     <script type="application/json" data-calc-data set:html={JSON.stringify({ initial, params })} />
     <p class="visually-hidden" aria-live="polite" data-announce></p>
     <div class="calc-card__fields">

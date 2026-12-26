@@ -12,7 +12,7 @@ interface Props {
 const { initial, opts } = Astro.props;
 const v = upfrontView(initial, opts);
 ---
-<div class="card calc-card" data-calc="upfront-costs">
+<div class="card calc-card" data-calc="upfront-costs" data-clarity-mask="true">
   <script type="application/json" data-calc-data set:html={JSON.stringify({ initial, opts })} />
   <p class="visually-hidden" aria-live="polite" data-announce></p>
   <div class="calc-card__fields">
