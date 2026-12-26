@@ -2,6 +2,7 @@
  * Enhances AmountField markup: formatting while typing, slider sync, shorthand suggestion,
  * after-blur validation, slider value bubble. Never shows an error while the user is typing.
  */
+import { setPrivateVar } from './recording';
 import { formatILS, formatNumber, formatWhileTyping, parseAmount, suggestShorthand, type ShorthandField } from '../../lib/mortgage';
 
 export interface FieldApi {
@@ -42,12 +43,13 @@ export function enhanceField(el: HTMLElement, onChange: (value: number) => void,
   const syncRange = (v: number) => {
     const clamped = Math.min(sMax, Math.max(sMin, v));
     range.value = String(clamped);
-    range.style.setProperty('--fill', `${(((clamped - sMin) / (sMax - sMin)) * 100).toFixed(2)}%`);
-    range.setAttribute('aria-valuetext', display(v));
+    setPrivateVar(range, '--fill', `${(((clamped - sMin) / (sMax - sMin)) * 100).toFixed(2)}%`);
+    // Only for a slider without a text field: analytics tools record attributes, and the field already says the figure.
+    if (!text) range.setAttribute('aria-valuetext', display(v));
     if (valueOut) valueOut.textContent = fmt(v);
     if (bubble) {
       bubble.textContent = display(clamped);
-      bubble.style.setProperty('--pos', `${(clamped - sMin) / (sMax - sMin)}`);
+      setPrivateVar(bubble, '--pos', `${(clamped - sMin) / (sMax - sMin)}`);
     }
   };
 

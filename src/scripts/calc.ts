@@ -8,6 +8,7 @@ import { trackOnce } from './analytics';
 import { chipGroup } from './chips';
 import { enhanceField } from './fields';
 import { countTo } from './motion';
+import { setPrivateVar } from './recording';
 
 export function initCalc<S extends object>(root: HTMLElement, initial: S, compute: (s: S) => CalcView) {
   let state = { ...initial };
@@ -31,7 +32,7 @@ export function initCalc<S extends object>(root: HTMLElement, initial: S, comput
         const to = v.counts?.[key];
         const from = prev.counts?.[key];
         if (el.hasAttribute('data-count') && to !== undefined && from !== undefined) {
-          el.style.setProperty('--chars', String(text.length));
+          setPrivateVar(el, '--chars', String(text.length));
           countTo(el, [from], [to], ([n]) => formatILS(n!), to >= 100_000 ? 1000 : 1);
         } else el.textContent = text;
       });

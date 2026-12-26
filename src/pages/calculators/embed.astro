@@ -55,7 +55,7 @@ const faq = [
     <section class="embed-offer" id={e.id}>
       <h2>{e.name}</h2>
       <p>מתאים ל{e.who}.</p>
-      <iframe src={`/embed/${e.id}/`} title={e.name} width="100%" height={e.height} style="border:0;max-width:640px" loading="lazy"></iframe>
+      <iframe data-clarity-mask="true" src={`/embed/${e.id}/`} title={e.name} width="100%" height={e.height} style="border:0;max-width:640px" loading="lazy"></iframe>
       <label class="embed-offer__check"><input type="checkbox" data-advisor={e.id} /> גרסה ליועצים ולמתווכים: בלי כפתורים וקישורים שלנו בתוך המחשבון</label>
       <label class="embed-offer__label" for={`code-${e.id}`}>הקוד להדבקה באתר</label>
       <textarea id={`code-${e.id}`} data-default={snippet(e)} data-advisor-code={snippet(e, true)} class="embed-offer__code" readonly rows="6" dir="ltr" spellcheck="false">{snippet(e)}</textarea>
@@ -83,7 +83,7 @@ const faq = [
       <section class="embed-offer" id={e.id}>
         <h3>{e.name}</h3>
         <p>For {e.who}.</p>
-        <iframe src={`/embed/${e.id}/`} title={e.name} width="100%" height={e.height} style="border:0;max-width:640px" loading="lazy"></iframe>
+        <iframe data-clarity-mask="true" src={`/embed/${e.id}/`} title={e.name} width="100%" height={e.height} style="border:0;max-width:640px" loading="lazy"></iframe>
         <label class="embed-offer__label" for={`code-${e.id}`}>Code to paste</label>
         <textarea id={`code-${e.id}`} class="embed-offer__code" readonly rows="6" spellcheck="false">{snippet(e)}</textarea>
         <button type="button" class="btn btn--secondary" data-copy={`code-${e.id}`} data-done="Copied">Copy code</button>

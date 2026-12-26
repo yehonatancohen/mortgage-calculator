@@ -4,6 +4,7 @@
  * savings math and the lead payload stay unchanged.
  */
 import { formatILS, formatWhileTyping, parseAmount, payment, type TrackType } from '../../lib/mortgage';
+import { setPrivateVar } from './recording';
 import type { TrackState } from '../ui/refinanceView';
 
 export interface TrackTotals {
@@ -103,7 +104,7 @@ export function initTracks(root: HTMLElement, opts: Options) {
     const hi = Number(range.max);
     const c = Math.min(hi, Math.max(lo, v ?? lo));
     range.value = String(c);
-    range.style.setProperty('--fill', `${(((c - lo) / (hi - lo)) * 100).toFixed(2)}%`);
+    setPrivateVar(range, '--fill', `${(((c - lo) / (hi - lo)) * 100).toFixed(2)}%`);
   };
   const syncRow = (row: HTMLElement) => {
     const r = read(row);

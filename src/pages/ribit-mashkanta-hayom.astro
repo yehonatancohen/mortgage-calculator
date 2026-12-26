@@ -129,7 +129,7 @@ const jsonLd = [
 
   <h2 id="bdika">הציעו לכם ריבית? ככה בודקים אם היא טובה</h2>
   <p>{offerAnswer}</p>
-  <form class="offer-check" data-offer-check data-tracks={JSON.stringify(checkerTracks)}>
+  <form class="offer-check" data-offer-check data-tracks={JSON.stringify(checkerTracks)} data-clarity-mask="true">
     <label>מסלול
       <select name="track">{checkerTracks.map((t) => <option value={t.id} selected={t.id === 'fixedUnlinked'}>{t.label}</option>)}</select>
     </label>

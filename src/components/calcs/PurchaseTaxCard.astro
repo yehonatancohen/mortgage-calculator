@@ -14,7 +14,7 @@ const { initial } = Astro.props;
 const tables = { singleHome: purchaseTaxBrackets.singleHome, additionalHome: purchaseTaxBrackets.additionalHome };
 const v = taxView(initial, tables);
 ---
-<div class="card calc-card" data-calc="purchase-tax">
+<div class="card calc-card" data-calc="purchase-tax" data-clarity-mask="true">
   <script type="application/json" data-calc-data set:html={JSON.stringify({ initial, tables })} />
   <p class="visually-hidden" aria-live="polite" data-announce></p>
   <div class="calc-card__fields">

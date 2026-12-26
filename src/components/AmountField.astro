@@ -82,8 +82,9 @@ const hintId = `${id}-hint`;
       step={step}
       value={value}
       style={`--fill: ${fill}`}
-      aria-label={sliderOnly ? undefined : `${label} (סרגל)`}
-      aria-valuetext={`${formatNumber(value, decimals)}${suffix ? ` ${suffix}` : ' ₪'}`}
+      aria-label={sliderOnly ? undefined : `${label} (סרגל, ${suffix ?? '₪'})`}
+      aria-labelledby={sliderOnly ? undefined : `${id}-range ${id}`}
+      aria-valuetext={sliderOnly ? `${formatNumber(value, decimals)} ${suffix}` : undefined}
       tabindex={sliderOnly ? undefined : '-1'}
       data-range
     />

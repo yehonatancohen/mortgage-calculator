@@ -37,7 +37,7 @@ const faq = [
   sources={[{ label: 'בנק ישראל: הוראת ניהול בנקאי תקין 329, מגבלות למתן הלוואות לדיור', url: 'https://www.boi.org.il/roles/supervisionregulation/nbt/nbt329/' }]}
   next={{ href: '/calculators/purchase-tax/', title: 'כמה מס רכישה תשלמו?', text: 'חשוב לתכנון ההון העצמי.' }}
 >
-  <div class="card calc-card" data-calc="how-much-mortgage">
+  <div class="card calc-card" data-calc="how-much-mortgage" data-clarity-mask="true">
     <script type="application/json" data-calc-data set:html={JSON.stringify({ initial, opts })} />
     <p class="visually-hidden" aria-live="polite" data-announce></p>
     <div class="calc-card__fields">

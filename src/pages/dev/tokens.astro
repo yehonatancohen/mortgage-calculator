@@ -35,7 +35,7 @@ const scale = [
 ] as const;
 ---
 <Base title="Tokens · specimen" description="Design token specimen" noindex>
-  <main id="main" class="specimen">
+  <main id="main" class="specimen" data-clarity-mask="true">
     {themes.map((t) => (
       <section class="pane" data-theme={t.id} aria-label={`ערכת ${t.name}`}>
         <h2 class="pane__title">ערכה: {t.name}</h2>

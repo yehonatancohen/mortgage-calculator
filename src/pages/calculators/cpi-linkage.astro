@@ -57,7 +57,7 @@ const faq = [
   ]}
   next={{ href: '/guides/hatzmada-lemadad-mashkanta/', title: 'המדריך: הצמדה למדד במשכנתא', text: 'מה זה אומר בפועל ואיך מחליטים.' }}
 >
-  <section class="card calc-card cpi-since" data-cpi-since aria-labelledby="cpi-since-title">
+  <section class="card calc-card cpi-since" data-cpi-since aria-labelledby="cpi-since-title" data-clarity-mask="true">
     <script type="application/json" data-calc-data set:html={JSON.stringify({ initial: since, series: cpiSeries })} />
     <div class="calc-card__fields">
       <h2 id="cpi-since-title">כבר יש לכם מסלול צמוד? כמה המדד הוסיף לחוב</h2>
@@ -92,7 +92,7 @@ const faq = [
   </section>
 
   <h2 class="cpi-since__next">ומה יקרה מכאן והלאה?</h2>
-  <div class="card calc-card" data-calc="cpi-linkage">
+  <div class="card calc-card" data-calc="cpi-linkage" data-clarity-mask="true">
     <script type="application/json" data-calc-data set:html={JSON.stringify({ initial })} />
     <p class="visually-hidden" aria-live="polite" data-announce></p>
     <div class="calc-card__fields">
@@ -122,7 +122,7 @@ const faq = [
     <div class="table-wrap">
       <table class="data-table data-table--stack">
         <thead><tr><th scope="col">אינפלציה</th><th scope="col" class="num">החזר ראשון</th><th scope="col" class="num">החזר אחרון</th><th scope="col" class="num">סך התשלומים</th><th scope="col" class="num">תוספת</th></tr></thead>
-        <tbody data-rows="scenarios">
+        <tbody data-rows="scenarios" data-clarity-mask="true">
           {v.rows!.scenarios!.map((cells) => <tr>{cells.map((c, i) => (i === 0 ? <th scope="row">{c}</th> : <td class="num" data-label={['', 'החזר ראשון', 'החזר אחרון', 'סך התשלומים', 'תוספת'][i]}><bdi>{c}</bdi></td>))}</tr>)}
         </tbody>
       </table>
@@ -158,6 +158,7 @@ const faq = [
 <script>
   import { initCalc } from '../../scripts/calc';
   import { enhanceField } from '../../scripts/fields';
+  import { setPrivateVar } from '../../scripts/recording';
   import { track, trackOnce } from '../../scripts/analytics';
   import type { CpiMonth } from '../../../lib/mortgage';
   import { cpiSinceView, cpiView, type CpiSinceState, type CpiState } from '../../ui/calcs';
@@ -175,7 +176,7 @@ const faq = [
       for (const [k, t] of Object.entries(v.out)) {
         const el = sinceRoot.querySelector<HTMLElement>(`[data-out="${k}"]`)!;
         el.textContent = t;
-        if (k === 'part') el.style.setProperty('--chars', String(t.length));
+        if (k === 'part') setPrivateVar(el, '--chars', String(t.length));
       }
       const link = `${location.origin}${location.pathname}#b=${state.balance}&m=${state.taken}`;
       wa.hidden = !v.share;

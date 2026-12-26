@@ -5,7 +5,8 @@
  *  - every built page declares a canonical URL without a query string,
  *  - the sitemap lists no URL with a query string,
  *  - no built page links internally to a parameterised calculator URL,
- *  - titles are <= 70 chars, descriptions are 70-170 chars, and every indexable page is in the sitemap.
+ *  - titles are <= 70 chars, descriptions are 70-170 chars, and every indexable page is in the sitemap,
+ *  - on pages that load Clarity, calculator fields, outputs and previews sit under data-clarity-mask.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,10 +23,31 @@ const walk = (dir) => {
 walk(root);
 
 const errors = [];
+
+/** Elements that show what a visitor entered, or a result, with no data-clarity-mask above them. */
+const SHOWS_FIGURES = /\s(data-out|data-rows|data-results|data-verdict)[\s=>/]|\stype="(range|number)"|\sinputmode="(numeric|decimal)"|<iframe[^>]*\ssrc="\/embed\//;
+const VOID = /^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/;
+function unmasked(html) {
+  const open = []; // [tag, masked]
+  const found = [];
+  const markup = html.replace(/<!--[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1>/g, '');
+  for (const [tag, close, name] of markup.matchAll(/<(\/?)([a-zA-Z][\w:-]*)(?:"[^"]*"|'[^']*'|[^'">])*>/g)) {
+    if (close) {
+      const i = open.findLastIndex(([n]) => n === name);
+      if (i >= 0) open.length = i;
+      continue;
+    }
+    const masked = (open.at(-1)?.[1] ?? false) || /\sdata-clarity-mask[\s=>]/.test(tag);
+    if (!masked && SHOWS_FIGURES.test(tag)) found.push(tag.slice(0, 120));
+    if (!VOID.test(name) && !tag.endsWith('/>')) open.push([name, masked]);
+  }
+  return found;
+}
 const sitemapXml = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
 const decode = (t) => t.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&');
 for (const f of pages) {
   const html = fs.readFileSync(f, 'utf8');
+  if (html.includes('clarity.ms/tag/')) for (const tag of unmasked(html)) errors.push(`${f}: not masked from Clarity: ${tag}`);
   const canonical = html.match(/<link rel="canonical" href="([^"]*)"/)?.[1];
   if (!canonical) errors.push(`${f}: no canonical`);
   else if (/[?#]/.test(canonical)) errors.push(`${f}: canonical has a query/fragment: ${canonical}`);
@@ -46,4 +68,4 @@ if (errors.length) {
   console.error(errors.join('\n'));
   process.exit(1);
 }
-console.log(`seo-check: ${pages.length} pages OK (canonical, clean sitemap, title/description length, indexable pages in sitemap)`);
+console.log(`seo-check: ${pages.length} pages OK (canonical, clean sitemap, title/description length, indexable pages in sitemap, figures masked from Clarity)`);

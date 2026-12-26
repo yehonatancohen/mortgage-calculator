@@ -55,6 +55,9 @@ const exRate = Math.round((r.tracks.fixedUnlinked.value - 0.2) * 10) / 10;
     const actions = form.querySelector<HTMLElement>('[data-actions]')!;
     const compareLink = form.querySelector<HTMLAnchorElement>('[data-compare-link]')!;
     const initial = out.textContent;
+    let compareTo = '';
+    // The rate is not in the href: a page that previews this widget may record the address of a clicked link.
+    compareLink.addEventListener('click', (e) => { if (compareTo) { e.preventDefault(); window.open(compareTo, '_blank', 'noopener'); } });
     const update = () => {
       const t = tracks.find((x) => x.id === (form.querySelector('select')?.value ?? ''));
       const rate = Number(form.querySelector<HTMLInputElement>('input[name=rate]')!.value);
@@ -69,7 +72,7 @@ const exRate = Math.round((r.tracks.fixedUnlinked.value - 0.2) * 10) / 10;
         ? `בדיוק כמו הממוצע של ${t.label} (${formatPercent(t.avg / 100)}).`
         : `${formatPercent(rate / 100)} ${gap < 0 ? 'נמוכה' : 'גבוהה'} ב־${Math.abs(gap).toFixed(2)} נקודות אחוז מהממוצע של ${t.label} (${formatPercent(t.avg / 100)}). על מיליון ₪ ל־25 שנה זה כ־${formatILS(perMonth)} בחודש ${gap < 0 ? 'פחות' : 'יותר'} מהממוצע.`;
       const ti = trackIdx[t.id] ?? 1;
-      compareLink.href = `${base}/calculators/offer-compare/#a=${ti}-1000000-${rate}-25;b=${ti}-1000000-${t.avg}-25;i=2`;
+      compareTo = `${base}/calculators/offer-compare/#a=${ti}-1000000-${rate}-25;b=${ti}-1000000-${t.avg}-25;i=2`;
       actions.hidden = false;
     };
     form.addEventListener('input', update);
